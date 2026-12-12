@@ -170,7 +170,9 @@ the original and perturbed data, model, evidence, source fingerprint and session
 information. Optional `lockfile = TRUE` uses `renv` for loaded dependencies;
 retain the exact falsifyr source or Git revision separately. The replay script
 checks the falsifyr version. Store a bundle with the same
-access controls as the source data. A saved refit replays the exact changed data;
+access controls as the source data. Lockfile export also needs installed
+transitive build dependencies; it reports missing dependencies before writing
+the bundle. A saved refit replays the exact changed data;
 aggregate and inference-only results rerun and verify their deterministic
 family. `compare_attacks(before, after)` reports protocol differences before
 comparing versions of an analysis.

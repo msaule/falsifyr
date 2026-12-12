@@ -127,8 +127,9 @@ replay_attack <- function(result, attack_id = NULL, data = NULL) {
 #' @param result An [attack()] result.
 #' @param directory New or empty destination directory.
 #' @param lockfile Whether to record loaded dependency namespaces using optional
-#'   renv. Retain the falsifyr build separately; the replay script checks its
-#'   version rather than recording a different installed copy.
+#'   renv. All transitive dependencies, including build-only dependencies,
+#'   must be installed. Retain the falsifyr build separately; the replay script
+#'   checks its version rather than recording a different installed copy.
 #' @return The destination path, invisibly.
 #' @export
 export_bundle <- function(result, directory, lockfile = FALSE) {
@@ -138,7 +139,10 @@ export_bundle <- function(result, directory, lockfile = FALSE) {
   if (dir.exists(directory) && length(list.files(directory, all.files = TRUE, no.. = TRUE))) {
     stop("Bundle directory must be new or empty.", call. = FALSE)
   }
-  if (lockfile) require_optional("renv")
+  if (lockfile) {
+    require_optional("renv")
+    dependency_set <- bundle_dependencies()
+  }
   dir.create(directory, recursive = TRUE, showWarnings = FALSE)
   saved <- result
   saved$replay$context <- NULL
@@ -162,13 +166,9 @@ export_bundle <- function(result, directory, lockfile = FALSE) {
     row.names = FALSE
   )
   if (lockfile) {
-    namespaces <- setdiff(loadedNamespaces(), c("falsifyr", "base"))
-    libraries <- unique(c(vapply(namespaces, function(name) {
-      dirname(getNamespaceInfo(asNamespace(name), "path"))
-    }, ""), .libPaths()))
     renv::snapshot(
       project = directory, lockfile = file.path(directory, "renv.lock"),
-      packages = namespaces, library = libraries, prompt = FALSE
+      packages = dependency_set$packages, library = dependency_set$libraries, prompt = FALSE
     )
   }
   writeLines(c(
@@ -178,6 +178,27 @@ export_bundle <- function(result, directory, lockfile = FALSE) {
     "bundle.rds contains original and perturbed data; store it like the source data."
   ), file.path(directory, "README.txt"))
   invisible(normalizePath(directory))
+}
+
+bundle_dependencies <- function() {
+  namespaces <- setdiff(loadedNamespaces(), c("falsifyr", "base"))
+  libraries <- unique(c(vapply(namespaces, function(name) {
+    dirname(getNamespaceInfo(asNamespace(name), "path"))
+  }, ""), .libPaths()))
+  installed <- utils::installed.packages(lib.loc = libraries)
+  dependencies <- tools::package_dependencies(namespaces, db = installed, recursive = TRUE)
+  packages <- setdiff(
+    unique(c(namespaces, unlist(dependencies, use.names = FALSE))),
+    c("R", "base", "falsifyr", NA_character_)
+  )
+  missing <- setdiff(packages, installed[, "Package"])
+  if (length(missing)) {
+    stop(
+      "Lockfile export requires installed build/runtime dependencies: ",
+      paste(missing, collapse = ", "), ". Install them or use lockfile = FALSE.", call. = FALSE
+    )
+  }
+  list(packages = packages, libraries = libraries)
 }
 
 #' Compare robustness across analysis versions

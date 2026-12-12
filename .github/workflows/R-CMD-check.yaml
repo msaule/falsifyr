@@ -39,7 +39,10 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          extra-packages: |
+            any::rcmdcheck
+            any::RcppEigen
+            any::cpp11
           needs: check
           dependencies: 'c("Depends", "Imports", "LinkingTo", "Suggests")'
           install-pandoc: true

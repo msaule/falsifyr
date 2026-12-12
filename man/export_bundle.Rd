@@ -12,8 +12,9 @@ export_bundle(result, directory, lockfile = FALSE)
 \item{directory}{New or empty destination directory.}
 
 \item{lockfile}{Whether to record loaded dependency namespaces using optional
-renv. Retain the falsifyr build separately; the replay script checks its
-version rather than recording a different installed copy.}
+renv. All transitive dependencies, including build-only dependencies,
+must be installed. Retain the falsifyr build separately; the replay script
+checks its version rather than recording a different installed copy.}
 }
 \value{
 The destination path, invisibly.
