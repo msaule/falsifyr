@@ -4,13 +4,16 @@
 \alias{report}
 \title{Write an HTML attack report}
 \usage{
-report(result, file)
+report(result, file, format = NULL)
 }
 \arguments{
 \item{result}{A \code{falsifyr_attack} object returned by \code{\link[=attack]{attack()}}.}
 
 \item{file}{Output HTML file path. This argument is required; \code{report()}
 never writes to the working directory by default.}
+
+\item{format}{Output format. By default \code{.qmd} selects Quarto and \code{.csv}
+selects a plain attack table; other extensions select standalone HTML.}
 }
 \value{
 The normalized output path, invisibly.

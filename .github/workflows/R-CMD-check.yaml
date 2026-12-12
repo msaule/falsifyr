@@ -2,8 +2,9 @@ name: R-CMD-check
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, 'codex/**']
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,6 +13,7 @@ jobs:
   R-CMD-check:
     name: ${{ matrix.config.os }} (R ${{ matrix.config.r }})
     runs-on: ${{ matrix.config.os }}
+    timeout-minutes: 40
 
     strategy:
       fail-fast: false
@@ -19,7 +21,9 @@ jobs:
         config:
           - {os: ubuntu-latest, r: devel}
           - {os: ubuntu-latest, r: release}
+          - {os: ubuntu-latest, r: oldrel-1}
           - {os: macos-latest, r: release}
+          - {os: macos-15-intel, r: release}
           - {os: windows-latest, r: release}
 
     steps:
@@ -35,6 +39,17 @@ jobs:
           extra-packages: any::rcmdcheck
           needs: check
 
+      - uses: r-lib/actions/setup-tinytex@v2
+
+      - name: Install optional wild cluster backend
+        if: matrix.config.os == 'ubuntu-latest' && matrix.config.r == 'release'
+        shell: Rscript {0}
+        run: |
+          install.packages("fwildclusterboot",
+            repos = c("https://s3alfisc.r-universe.dev", "https://cloud.r-project.org"))
+          stopifnot(requireNamespace("fwildclusterboot", quietly = TRUE))
+
       - uses: r-lib/actions/check-r-package@v2
         with:
-          args: 'c("--no-manual", "--as-cran")'
+          args: 'c("--as-cran")'
+          error-on: '"warning"'

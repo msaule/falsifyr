@@ -2,7 +2,10 @@ test_that("attack returns a falsifyr_attack object", {
   fit <- lm(score ~ treatment + age + baseline_score, data = fragile_trial)
   res <- attack(fit, term = "treatment", intensity = "fast", seed = 11)
   expect_s3_class(res, "falsifyr_attack")
-  expect_named(res, c("claim", "attacks", "smallest_kill", "survival_score", "verdict", "runtime", "warnings"))
+  expect_true(all(c(
+    "claim", "attacks", "smallest_kill", "survival_score", "verdict", "runtime", "warnings",
+    "coverage", "family_summary", "settings", "replay"
+  ) %in% names(res)))
 })
 
 test_that("row deletion finds the known fragile kill", {
@@ -69,7 +72,7 @@ test_that("row deletion records a fragility curve", {
   curve <- res$attacks$payload[[1]]$curve
 
   expect_true(is.data.frame(curve))
-  expect_named(curve, c("k", "rows_removed", "rows", "estimate", "p_value", "killed", "progress"))
+  expect_named(curve, c("k", "rows_removed", "rows", "estimate", "p_value", "conf_low", "conf_high", "killed", "progress"))
   expect_gte(nrow(curve), 1)
   expect_equal(curve$rows_removed, seq_len(nrow(curve)))
   expect_equal(tail(curve$p_value, 1), res$attacks$p_value[[1]], tolerance = 1e-12)

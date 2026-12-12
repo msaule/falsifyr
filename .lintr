@@ -1,5 +1,9 @@
 linters: linters_with_defaults(
     line_length_linter = NULL,
     object_usage_linter = NULL,
-    object_length_linter = NULL
+    object_length_linter = NULL,
+    object_name_linter = object_name_linter(
+      styles = c("snake_case", "symbols"),
+      regexes = c(S3 = "^[a-z][a-z0-9_]*\\.[A-Za-z][A-Za-z0-9_]*$", RNG = "^\\.Random\\.seed$")
+    )
   )

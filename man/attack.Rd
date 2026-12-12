@@ -19,7 +19,12 @@ attack(
   effect_threshold = NULL,
   seed = 1,
   parallel = FALSE,
-  verbose = TRUE
+  verbose = TRUE,
+  claim = NULL,
+  constraints = attack_constraints(),
+  design = attack_design(),
+  control = attack_control(),
+  extensions = list()
 )
 }
 \arguments{
@@ -69,6 +74,16 @@ most two local workers.}
 
 \item{verbose}{Logical; if \code{TRUE}, prints progress messages for expensive
 \code{"insane"} attack runs.}
+
+\item{claim}{Optional \code{\link[=claim_spec]{claim_spec()}} describing an estimand or contrast.}
+
+\item{constraints}{Plausible perturbations, from \code{\link[=attack_constraints]{attack_constraints()}}.}
+
+\item{design}{Dependence structure, from \code{\link[=attack_design]{attack_design()}}.}
+
+\item{control}{Search settings, from \code{\link[=attack_control]{attack_control()}}.}
+
+\item{extensions}{List of \code{\link[=attack_extension]{attack_extension()}} objects.}
 }
 \value{
 A \code{falsifyr_attack} object with the extracted claim, attack

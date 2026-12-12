@@ -1,4 +1,5 @@
 #' @rdname extract_claim
+#' @method extract_claim aov
 #' @export
 extract_claim.aov <- function(model,
                               term = NULL,
@@ -23,6 +24,7 @@ extract_claim.aov <- function(model,
 }
 
 #' @rdname extract_claim
+#' @method extract_claim merMod
 #' @export
 extract_claim.merMod <- function(model,
                                  term = NULL,
@@ -68,6 +70,7 @@ extract_claim.merMod <- function(model,
 }
 
 #' @rdname extract_claim
+#' @method extract_claim coxph
 #' @export
 extract_claim.coxph <- function(model,
                                 term = NULL,
@@ -109,11 +112,50 @@ extract_claim.coxph <- function(model,
 }
 
 directional_normal_p <- function(statistic, two_sided_p, alternative) {
-  if (identical(alternative, "two.sided")) return(two_sided_p)
+  if (identical(alternative, "two.sided")) {
+    return(two_sided_p)
+  }
   stats::pnorm(statistic, lower.tail = identical(alternative, "less"))
 }
 
+#' @rdname extract_claim
+#' @method extract_claim fixest
+#' @export
+extract_claim.fixest <- function(model, term = NULL, alpha = 0.05,
+                                 alternative = c("two.sided", "less", "greater"),
+                                 kill_rule = "p_over_alpha", effect_threshold = NULL, ...) {
+  require_optional("fixest")
+  alternative <- match.arg(alternative)
+  table <- fixest::coeftable(model)
+  term <- choose_term(table, term)
+  interval <- stats::confint(model, parm = term, level = 1 - alpha)
+  statistic <- unname(table[term, 3])
+  p <- unname(table[term, 4])
+  if (alternative != "two.sided") p <- if ((alternative == "greater") == (statistic >= 0)) p / 2 else 1 - p / 2
+  list(
+    model_class = "fixest", formula = stats::formula(model),
+    outcome = all.vars(stats::formula(model))[1], term = term,
+    estimate = unname(table[term, 1]), std_error = unname(table[term, 2]),
+    statistic = statistic, p_value = p, conf_low = interval[1], conf_high = interval[2],
+    alpha = alpha, alternative = alternative, kill_rule = kill_rule,
+    effect_threshold = effect_threshold
+  )
+}
+
 #' @rdname refit_model
+#' @method refit_model fixest
+#' @export
+refit_model.fixest <- function(model, data, formula = NULL, ...) {
+  require_optional("fixest")
+  if (!is.null(model$fml_all$iv)) stop("Instrumental-variable fixest attacks are not supported.", call. = FALSE)
+  # fml.update preserves fixed effects while changing the linear formula.
+  args <- list(object = model, data = data, nthreads = 1L, notes = FALSE)
+  if (!is.null(formula)) args$fml.update <- formula
+  do.call(stats::update, c(args, list(...)))
+}
+
+#' @rdname refit_model
+#' @method refit_model aov
 #' @export
 refit_model.aov <- function(model, data, formula = NULL, ...) {
   formula <- formula %||% stats::formula(model)
@@ -122,6 +164,7 @@ refit_model.aov <- function(model, data, formula = NULL, ...) {
 }
 
 #' @rdname refit_model
+#' @method refit_model merMod
 #' @export
 refit_model.merMod <- function(model, data, formula = NULL, ...) {
   if (!requireNamespace("lme4", quietly = TRUE)) {
@@ -131,10 +174,11 @@ refit_model.merMod <- function(model, data, formula = NULL, ...) {
   if (inherits(model, "glmerMod")) {
     return(lme4::glmer(formula = formula, data = data, family = stats::family(model), ...))
   }
-  lme4::lmer(formula = formula, data = data, REML = FALSE, ...)
+  lme4::lmer(formula = formula, data = data, REML = lme4::isREML(model), ...)
 }
 
 #' @rdname refit_model
+#' @method refit_model coxph
 #' @export
 refit_model.coxph <- function(model, data, formula = NULL, ...) {
   if (!requireNamespace("survival", quietly = TRUE)) {

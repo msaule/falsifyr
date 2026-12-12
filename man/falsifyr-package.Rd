@@ -14,7 +14,7 @@ placebo checks, and bounded specification search.
 Useful links:
 \itemize{
   \item \url{https://github.com/msaule/falsifyr}
-  \item \url{https://msaule.github.io/falsifyr/}
+  \item \url{https://msaule.dev/falsifyr/}
   \item Report bugs at \url{https://github.com/msaule/falsifyr/issues}
 }
 

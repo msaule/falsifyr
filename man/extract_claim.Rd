@@ -10,6 +10,7 @@
 \alias{extract_claim.aov}
 \alias{extract_claim.merMod}
 \alias{extract_claim.coxph}
+\alias{extract_claim.fixest}
 \title{Extract the statistical claim from a model}
 \usage{
 extract_claim(model, term = NULL, ...)
@@ -77,6 +78,16 @@ extract_claim(model, term = NULL, ...)
 )
 
 \method{extract_claim}{coxph}(
+  model,
+  term = NULL,
+  alpha = 0.05,
+  alternative = c("two.sided", "less", "greater"),
+  kill_rule = "p_over_alpha",
+  effect_threshold = NULL,
+  ...
+)
+
+\method{extract_claim}{fixest}(
   model,
   term = NULL,
   alpha = 0.05,
