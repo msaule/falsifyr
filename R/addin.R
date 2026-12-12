@@ -101,7 +101,9 @@ addin_supported_models <- function(envir = parent.frame()) {
 }
 
 addin_model_terms <- function(model) {
-  if (!inherits(model, c("lm", "glm", "aov", "merMod", "coxph"))) return(character())
+  if (!inherits(model, c("lm", "glm", "aov", "merMod", "coxph"))) {
+    return(character())
+  }
   coefficients <- if (inherits(model, "aov")) {
     lm_model <- model
     class(lm_model) <- "lm"

@@ -1,43 +1,34 @@
 ## Test environments
 
-- local Windows 11, R 4.6.1
-- GitHub Actions: Ubuntu with R-devel and R release; macOS and Windows with R
-  release
+- Local Windows 11, R 4.6.1.
+- GitHub Actions Ubuntu: R release, oldrel-1 and devel.
+- GitHub Actions macOS: Apple Silicon R release and Intel R 4.6.2.
+- GitHub Actions Windows: R release.
 
 ## R CMD check results
 
-0 errors | 0 warnings | 1 note
+0 errors | 0 warnings | 0 notes
 
-## Notes
+All checks use `--as-cran` with PDF and HTML manual checks enabled. The local
+source build includes vignettes. The installed-package tests pass 379 assertions.
+The optional wild-bootstrap test is checked separately with its backend installed.
 
-- This is a new submission.
-- The package performs no network access in examples, tests, or vignettes.
-- Optional `lme4`, `survival`, `sandwich`, `lmtest`, RStudio, and Shiny
-  functionality is guarded with `requireNamespace()` or test skips.
-- Parallel execution is opt-in and capped at two workers.
+## Version 1.1.0
 
-## Resubmission
+Adds constrained searches, fixed-reference estimands, fixest refits, clustered
+inference, confounding and MNAR sensitivity, design-aware resampling, combined
+perturbations, preprocessing variants, search coverage, revised scoring, replay
+bundles, comparisons, reports, and resumable/extensible runs.
 
-This is a resubmission. In this version I have:
+- Statistical integrations remain optional and use `requireNamespace()` guards.
+- `fwildclusterboot` is an optional `Enhances` package available from the
+  maintainer's R-universe, declared in `Additional_repositories`. Incoming checks
+  report its availability as INFO, with no warning or note.
+- Examples and vignettes use temporary output paths. Exporting user data and
+  writing a checkpoint or report require explicit user-supplied paths.
+- Exact minimum claims are scoped to fully evaluated finite search spaces.
+  Incomplete searches and unsupported methods are reported explicitly.
+- Parallel family execution is opt-in and capped at two workers.
 
-- added references for the package's methodological foundations to the
-  `Description` field using CRAN's DOI format;
-- documented the class, structure, and meaning of `fragile_trial` and
-  `resilient_trial`, then regenerated their Rd files with `\value` tags;
-- removed the default output path from `report()`, which now requires an
-  explicit user-supplied file path; examples, vignettes, and tests use
-  `tempfile()`; and
-- replaced runtime data-generation functions and their fixed seeds with static
-  package datasets.
-
-## Incoming pretest fixes
-
-This resubmission additionally addresses the CRAN incoming pretests:
-
-- added `inst/WORDLIST` for legitimate package terminology and cited author
-  names used in `DESCRIPTION`; and
-- added generated `\usage` and matching `\alias` entries for the optional
-  `broom` S3 methods.
-
-The rebuilt source archive passes local `R CMD check --as-cran` under R 4.6.1
-with 0 errors, 0 warnings, and the expected new-submission note only.
+The validation record and platform evidence are in `docs/validation-1.1.0.md`.
+No CRAN submission has been made for this update.

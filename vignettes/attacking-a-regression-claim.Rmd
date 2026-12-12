@@ -32,8 +32,11 @@ res <- attack(
 res
 ```
 
-The headline is the smallest kill. In the attack table, `leaderboard_rank`
-orders perturbations by lethality and kill distance.
+The headline is the smallest kill found within the stated search. The attack
+table orders killed claims first, then uses the declared family priority and
+distance within each family. Distances in different units are not directly
+comparable. A minimum is certified only within an exhaustively evaluated
+finite search space.
 
 ```{r}
 res$attacks[, c("leaderboard_rank", "attack_family", "attack_name", "status", "p_value", "explanation")]
@@ -43,8 +46,9 @@ A killed claim is fragile under that attack. It does not prove that the
 original claim is false, and it does not say the perturbed analysis is
 preferable.
 
-Reports are static HTML files and can be written to temporary paths in
-scripted workflows.
+Reports are standalone HTML files with controls for selecting stored evidence.
+The controls do not refit models. Reports can be written to temporary paths in
+scripted workflows, or exported as Quarto documents and CSV tables.
 
 ```{r}
 report_file <- report(res, file = tempfile(fileext = ".html"))

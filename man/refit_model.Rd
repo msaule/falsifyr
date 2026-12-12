@@ -4,6 +4,7 @@
 \alias{refit_model}
 \alias{refit_model.lm}
 \alias{refit_model.glm}
+\alias{refit_model.fixest}
 \alias{refit_model.aov}
 \alias{refit_model.merMod}
 \alias{refit_model.coxph}
@@ -14,6 +15,8 @@ refit_model(model, data, formula = NULL, ...)
 \method{refit_model}{lm}(model, data, formula = NULL, ...)
 
 \method{refit_model}{glm}(model, data, formula = NULL, ...)
+
+\method{refit_model}{fixest}(model, data, formula = NULL, ...)
 
 \method{refit_model}{aov}(model, data, formula = NULL, ...)
 

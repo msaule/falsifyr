@@ -1,6 +1,6 @@
 Package: falsifyr
 Title: Adversarial Robustness Attacks for Statistical Claims
-Version: 1.0.0
+Version: 1.1.0
 Authors@R: 
     person("Markuss", "Saule", , "markusstomas@gmail.com", role = c("aut", "cre", "cph"))
 Description: Attacks fitted R model claims by searching for small plausible
@@ -14,7 +14,8 @@ Description: Attacks fitted R model claims by searching for small plausible
     covariance estimation of Zeileis (2004) <doi:10.18637/jss.v011.i10>.
 License: MIT + file LICENSE
 URL: https://github.com/msaule/falsifyr,
-    https://msaule.github.io/falsifyr/
+    https://msaule.dev/falsifyr/
+Additional_repositories: https://s3alfisc.r-universe.dev
 BugReports: https://github.com/msaule/falsifyr/issues
 Language: en-US
 Encoding: UTF-8
@@ -29,18 +30,28 @@ Imports:
     rlang,
     stats,
     tibble,
+    tools,
+    utils,
     vctrs
 Suggests:
     broom,
+    clubSandwich,
+    fixest,
     knitr,
     lme4,
     lmtest,
+    marginaleffects,
+    mice,
+    renv,
     rmarkdown,
     rstudioapi,
     sandwich,
+    sensemakr,
     shiny,
     survival,
     testthat (>= 3.0.0)
+Enhances:
+    fwildclusterboot
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.0.0

@@ -1,4 +1,4 @@
-url: https://msaule.github.io/falsifyr/
+url: https://msaule.dev/falsifyr/
 destination: site
 template:
   bootstrap: 5
@@ -17,12 +17,23 @@ reference:
       - smallest_kill
       - attack_leaderboard
       - report
+      - attack_constraints
+      - attack_design
+      - attack_control
+      - resume_attack
+      - attack_pipeline
+      - attack_extension
+      - replay_attack
+      - export_bundle
+      - compare_attacks
   - title: Claim and model infrastructure
     contents:
       - extract_claim
       - refit_model
       - is_killed
       - score_survival
+      - claim_spec
+      - comparison_claim
       - broom-methods
   - title: RStudio
     contents:

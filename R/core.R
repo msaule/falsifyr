@@ -36,6 +36,11 @@
 #'   most two local workers.
 #' @param verbose Logical; if `TRUE`, prints progress messages for expensive
 #'   `"insane"` attack runs.
+#' @param claim Optional [claim_spec()] describing an estimand or contrast.
+#' @param constraints Plausible perturbations, from [attack_constraints()].
+#' @param design Dependence structure, from [attack_design()].
+#' @param control Search settings, from [attack_control()].
+#' @param extensions List of [attack_extension()] objects.
 #'
 #' @return A `falsifyr_attack` object with the extracted claim, attack
 #'   leaderboard, smallest kill, survival score, verdict, runtime metadata, and
@@ -59,8 +64,16 @@ attack <- function(model,
                    effect_threshold = NULL,
                    seed = 1,
                    parallel = FALSE,
-                   verbose = TRUE) {
+                   verbose = TRUE,
+                   claim = NULL,
+                   constraints = attack_constraints(),
+                   design = attack_design(),
+                   control = attack_control(),
+                   extensions = list()) {
   started_at <- Sys.time()
+  check_scalar(alpha, "alpha", .Machine$double.eps, 1 - .Machine$double.eps)
+  check_scalar(seed, "seed", 0, .Machine$integer.max, integer = TRUE)
+  if (length(parallel) != 1L || is.na(parallel) || !is.logical(parallel)) stop("`parallel` must be TRUE or FALSE.", call. = FALSE)
   attack_call <- match.call(expand.dots = TRUE)
   intensity_missing <- missing(intensity)
   profile <- match.arg(profile)
@@ -70,10 +83,35 @@ attack <- function(model,
   intensity <- match.arg(intensity)
   alternative <- match.arg(alternative)
   kill_rule <- match.arg(kill_rule)
+  if (kill_rule == "effect_below_threshold") check_scalar(effect_threshold, "effect_threshold", 0, Inf)
   cluster <- normalize_cluster(cluster)
   attack_progress(verbose, intensity, "Insane mode: running broader adversarial searches.")
-  family_selection <- normalize_attack_families(attacks, profile = profile)
+  family_selection <- select_attack_families(attacks, profile, extensions)
+  setup <- prepare_attack(
+    model, data, claim, constraints, design, control,
+    extensions, term, cluster, parent.frame()
+  )
+  model <- setup$model
+  data <- setup$data
+  context <- attack_context(model)
+  if (!is.null(context)) {
+    context$options <- list(
+      term = term, outcome = outcome, cluster = cluster,
+      profile = profile, attacks = attacks, intensity = intensity, alpha = alpha,
+      alternative = alternative, kill_rule = kill_rule,
+      effect_threshold = effect_threshold, seed = seed, parallel = parallel,
+      verbose = verbose, claim = claim, constraints = constraints, design = design,
+      control = control, extensions = extensions
+    )
+  }
 
+  old_seed_exists <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  if (old_seed_exists) old_seed <- get(".Random.seed", envir = .GlobalEnv)
+  on.exit(if (old_seed_exists) {
+    assign(".Random.seed", old_seed, envir = .GlobalEnv)
+  } else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+    rm(".Random.seed", envir = .GlobalEnv)
+  }, add = TRUE)
   set.seed(seed)
   caller <- parent.frame()
   claim <- extract_claim(
@@ -117,29 +155,43 @@ attack <- function(model,
     model,
     data = data,
     caller = caller,
-    extra_vars = c(placebo_outcomes, cluster)
+    extra_vars = unique(c(
+      placebo_outcomes, cluster, design$group, design$time,
+      constraints$unit, constraints$strata
+    ))
   )
   row_data <- attach_cluster_data(model_data, original_data, cluster)
+  for (nm in unique(c(cluster, design$group, design$time, constraints$unit, constraints$strata))) {
+    row_data <- attach_cluster_data(row_data, original_data, nm)
+    model_data <- attach_cluster_data(model_data, original_data, nm)
+  }
+  context$baseline <- model_data
+  context$original <- original_data
+  context$claim <- claim
   families <- family_selection$families
 
   family_runner <- function(family) {
-    run_attack_family(
-      family = family,
-      model = model,
-      claim = claim,
-      model_data = model_data,
-      original_data = original_data,
-      row_data = row_data,
-      cluster = cluster,
-      intensity = intensity,
-      alpha = alpha,
-      kill_rule = kill_rule,
-      seed = seed,
-      placebo_outcomes = placebo_outcomes,
-      verbose = verbose
-    )
+    managed_family(family, model, function() {
+      run_attack_family(
+        family = family,
+        model = model,
+        claim = claim,
+        model_data = model_data,
+        original_data = original_data,
+        row_data = row_data,
+        cluster = cluster,
+        intensity = intensity,
+        alpha = alpha,
+        kill_rule = kill_rule,
+        seed = seed,
+        placebo_outcomes = placebo_outcomes,
+        verbose = verbose
+      )
+    })
   }
-  attack_rows <- parallel_attack_map(families, family_runner, isTRUE(parallel))
+  parallel_enabled <- isTRUE(parallel) && is.null(control$checkpoint) &&
+    !is.finite(control$max_refits) && !is.finite(control$max_seconds)
+  attack_rows <- parallel_attack_map(families, family_runner, parallel_enabled)
 
   attacks_tbl <- bind_attack_rows(attack_rows)
   if (nrow(attacks_tbl)) {
@@ -163,7 +215,7 @@ attack <- function(model,
     warnings = list(unknown_attacks = family_selection$unknown)
   )
   class(result) <- c("falsifyr_attack", "list")
-  result
+  finish_attack(result, model, attack_rows, parallel_enabled)
 }
 
 #' Extract the smallest kill from an attack result
@@ -221,17 +273,36 @@ attack_leaderboard <- function(result) {
 #' @return A list describing the extracted claim.
 #' @export
 extract_claim <- function(model, term = NULL, ...) {
-  UseMethod("extract_claim")
+  context <- attack_context(model)
+  dots <- list(...)
+  result <- if (!is.null(context$spec)) {
+    extract_estimand(model, context$spec, term, ...)
+  } else {
+    dispatch_claim(model, term, ...)
+  }
+  if (!is.null(context)) {
+    result$effect_threshold <- context$options$effect_threshold %||% result$effect_threshold
+    result$kill_rule <- dots$kill_rule %||% context$options$kill_rule %||% result$kill_rule
+    result$alpha <- dots$alpha %||% context$options$alpha %||% result$alpha
+    result$recipe <- attr(model, "falsifyr_recipe", exact = TRUE)
+  }
+  result
 }
 
+dispatch_claim <- function(model, term = NULL, ...) UseMethod("extract_claim")
+
 #' @rdname extract_claim
+#' @method extract_claim default
 #' @export
 extract_claim.default <- function(model, term = NULL, ...) {
   stop("falsifyr does not yet know how to extract a claim from objects of class: ",
-       paste(class(model), collapse = ", "), call. = FALSE)
+    paste(class(model), collapse = ", "),
+    call. = FALSE
+  )
 }
 
 #' @rdname extract_claim
+#' @method extract_claim lm
 #' @export
 extract_claim.lm <- function(model,
                              term = NULL,
@@ -269,6 +340,7 @@ extract_claim.lm <- function(model,
 }
 
 #' @rdname extract_claim
+#' @method extract_claim glm
 #' @export
 extract_claim.glm <- function(model,
                               term = NULL,
@@ -285,6 +357,7 @@ extract_claim.glm <- function(model,
 }
 
 #' @rdname extract_claim
+#' @method extract_claim htest
 #' @export
 extract_claim.htest <- function(model,
                                 term = NULL,
@@ -316,6 +389,7 @@ extract_claim.htest <- function(model,
 }
 
 #' @rdname extract_claim
+#' @method extract_claim anova
 #' @export
 extract_claim.anova <- function(model,
                                 term = NULL,
@@ -357,8 +431,12 @@ extract_claim.anova <- function(model,
 }
 
 coefficient_p_value <- function(model, statistic, two_sided_p, alternative) {
-  if (identical(alternative, "two.sided")) return(two_sided_p)
-  if (!is.finite(statistic)) return(NA_real_)
+  if (identical(alternative, "two.sided")) {
+    return(two_sided_p)
+  }
+  if (!is.finite(statistic)) {
+    return(NA_real_)
+  }
   if (inherits(model, "glm")) {
     return(stats::pnorm(statistic, lower.tail = identical(alternative, "less")))
   }
@@ -370,8 +448,12 @@ coefficient_p_value <- function(model, statistic, two_sided_p, alternative) {
 }
 
 robust_p_value <- function(model, statistic, two_sided_p, alternative) {
-  if (identical(alternative, "two.sided")) return(two_sided_p)
-  if (!is.finite(statistic)) return(NA_real_)
+  if (identical(alternative, "two.sided")) {
+    return(two_sided_p)
+  }
+  if (!is.finite(statistic)) {
+    return(NA_real_)
+  }
   if (inherits(model, "glm")) {
     return(stats::pnorm(statistic, lower.tail = identical(alternative, "less")))
   }
@@ -400,10 +482,27 @@ robust_p_value <- function(model, statistic, two_sided_p, alternative) {
 #' refit_model(fit, data = fragile_trial)
 #' @export
 refit_model <- function(model, data, formula = NULL, ...) {
-  UseMethod("refit_model")
+  context <- attack_context(model)
+  if (!is.null(context)) before_refit(context, data, formula %||% stats::formula(model))
+  result <- tryCatch(dispatch_refit(model, data, formula, ...), error = function(e) {
+    if (!is.null(context)) context$failed <- context$failed + 1L
+    stop(e)
+  })
+  if (!is.null(context)) {
+    context$successful <- context$successful + 1L
+    attr(result, "falsifyr_context") <- context
+    attr(result, "falsifyr_recipe") <- list(
+      data = data,
+      formula = formula %||% stats::formula(model)
+    )
+  }
+  result
 }
 
+dispatch_refit <- function(model, data, formula = NULL, ...) UseMethod("refit_model")
+
 #' @rdname refit_model
+#' @method refit_model lm
 #' @export
 refit_model.lm <- function(model, data, formula = NULL, ...) {
   formula <- formula %||% stats::formula(model)
@@ -412,6 +511,7 @@ refit_model.lm <- function(model, data, formula = NULL, ...) {
 }
 
 #' @rdname refit_model
+#' @method refit_model glm
 #' @export
 refit_model.glm <- function(model, data, formula = NULL, ...) {
   formula <- formula %||% stats::formula(model)
@@ -448,11 +548,18 @@ is_killed <- function(claim,
              claim$conf_low <= 0 && claim$conf_high >= 0)
   }
   if (kill_rule == "sign_flip") {
-    if (is.null(original_claim)) return(FALSE)
+    if (is.null(original_claim)) {
+      return(FALSE)
+    }
     return(sign(claim$estimate) != sign(original_claim$estimate))
   }
   if (kill_rule == "effect_below_threshold") {
-    if (is.null(effect_threshold)) return(FALSE)
+    if (is.null(effect_threshold)) {
+      return(FALSE)
+    }
+    if (!is.null(original_claim) && is.finite(original_claim$estimate) && original_claim$estimate != 0) {
+      return(sign(original_claim$estimate) * claim$estimate < abs(effect_threshold))
+    }
     return(abs(claim$estimate) < abs(effect_threshold))
   }
   FALSE
@@ -464,7 +571,8 @@ is_killed <- function(claim,
 #' leaderboard.
 #'
 #' @param attacks A data frame of attack results.
-#' @param smallest_kill Optional row-like object describing the smallest kill.
+#' @param smallest_kill Retained for compatibility. Scoring uses the worst
+#'   recorded kill severity, independently of reporting priority.
 #'
 #' @return Integer survival score from 0 to 100.
 #' @examples
@@ -473,14 +581,18 @@ is_killed <- function(claim,
 #' score_survival(result$attacks, result$smallest_kill)
 #' @export
 score_survival <- function(attacks, smallest_kill = NULL) {
-  if (is.null(attacks) || !nrow(attacks)) return(100)
-  killed <- sum(attacks$killed, na.rm = TRUE)
-  families <- length(unique(attacks$attack_family[attacks$killed %in% TRUE]))
-  score <- 100 - killed * 10 - families * 8
-  if (!is.null(smallest_kill) && isTRUE(smallest_kill$killed)) {
-    score <- score - smallest_kill$severity
+  if (is.null(attacks) || !nrow(attacks)) {
+    return(NA_integer_)
   }
-  score <- score - placebo_rate_penalty(attacks)
+  tested <- attacks$status %in% c("killed", "survived")
+  if (!any(tested)) {
+    return(NA_integer_)
+  }
+  families <- length(unique(attacks$attack_family[tested & attacks$killed %in% TRUE]))
+  score <- 100 - families * 18
+  severity <- attacks$severity[attacks$killed %in% TRUE & is.finite(attacks$severity)]
+  if (length(severity)) score <- score - max(severity)
+  score <- score - placebo_rate_penalty(unique_attack_variants(attacks))
   max(0, min(100, round(score)))
 }
 
@@ -492,6 +604,8 @@ print.falsifyr_attack <- function(x, ...) {
   cli::cli_text("  {claim_label(claim)}")
   if (!is.null(claim$formula)) cli::cli_text("  formula: {formula_text(claim$formula)}")
   if (!identical(claim$alternative %||% "two.sided", "two.sided")) cli::cli_text("  alternative: {claim$alternative}")
+  if (!is.null(claim$effect_scale)) cli::cli_text("  effect scale: {claim$effect_scale}")
+  if (!is.null(claim$effect_threshold)) cli::cli_text("  effect threshold: {fmt_num(claim$effect_threshold)}")
   cli::cli_text("  estimate: {fmt_num(claim$estimate)}")
   cli::cli_text("  p-value: {fmt_p(claim$p_value)}")
   cli::cli_text("  {ci_text(claim)}")
@@ -568,6 +682,8 @@ plot.falsifyr_attack <- function(x, ...) {
 #' @param result A `falsifyr_attack` object returned by [attack()].
 #' @param file Output HTML file path. This argument is required; `report()`
 #'   never writes to the working directory by default.
+#' @param format Output format. By default `.qmd` selects Quarto and `.csv`
+#'   selects a plain attack table; other extensions select standalone HTML.
 #'
 #' @return The normalized output path, invisibly.
 #' @examples
@@ -576,21 +692,34 @@ plot.falsifyr_attack <- function(x, ...) {
 #' out <- report(result, file = tempfile(fileext = ".html"))
 #' file.exists(out)
 #' @export
-report <- function(result, file) {
+report <- function(result, file, format = NULL) {
   if (!inherits(result, "falsifyr_attack")) {
     stop("`result` must be a falsifyr_attack object.", call. = FALSE)
   }
   if (missing(file) || !is.character(file) || length(file) != 1L ||
-      is.na(file) || !nzchar(file)) {
+        is.na(file) || !nzchar(file)) {
     stop("`file` must be supplied as one non-empty output path.", call. = FALSE)
+  }
+  format <- format %||% switch(tolower(tools::file_ext(file)),
+    qmd = "quarto",
+    csv = "csv",
+    "html"
+  )
+  format <- match.arg(format, c("html", "quarto", "csv"))
+  if (format == "csv") {
+    utils::write.csv(result$attacks[, setdiff(names(result$attacks), "payload"), drop = FALSE], file, row.names = FALSE)
+    return(invisible(normalizePath(file, mustWork = FALSE)))
   }
   html <- paste0(
     "<!doctype html><html><head><meta charset='utf-8'>",
     "<title>falsifyr attack report</title>",
     "<style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;margin:40px;line-height:1.45;color:#1f2933}",
     "table{border-collapse:collapse;width:100%;margin-top:12px}td,th{border-bottom:1px solid #d9e2ec;padding:8px;text-align:left}",
-    ".score{font-size:38px;font-weight:700}.caveat{color:#52606d}</style></head><body>",
-    "<h1>FALSIFYR ATTACK</h1>",
+    "body{max-width:1080px;margin:32px auto;padding:0 24px}h1{font-size:26px}h2{font-size:20px;margin-top:32px}",
+    ".score{font-size:24px;font-weight:600}.caveat{color:#52606d}select{padding:8px;max-width:100%}",
+    "pre{white-space:pre-wrap;overflow-wrap:anywhere}svg{max-width:100%;height:auto}details{margin:12px 0}",
+    "@media(max-width:600px){body{padding:0 12px}table{display:block;overflow-x:auto}}</style></head><body>",
+    "<h1>falsifyr attack report</h1>",
     "<h2>Claim card</h2>",
     claim_card_html(result$claim),
     "<h2>Survival verdict</h2>",
@@ -598,6 +727,8 @@ report <- function(result, file) {
     "<p class='caveat'>The survival score is a heuristic summary, not a formal probability that the claim is true.</p>",
     "<h2>Smallest kill</h2>",
     smallest_kill_html(result$smallest_kill),
+    coverage_html(result),
+    cached_explorer_html(result),
     "<h2>Attack leaderboard</h2>",
     attacks_table_html(result$attacks),
     "<h2>Family sections</h2>",
@@ -610,11 +741,23 @@ report <- function(result, file) {
     reproducibility_html(result),
     "</body></html>"
   )
+  if (format == "quarto") {
+    fragment <- sub("^.*</head><body>", "", html)
+    fragment <- sub("</body></html>$", "", fragment)
+    html <- c(
+      "---", "title: \"falsifyr attack report\"", "format: html", "---", "",
+      "```{=html}", fragment, "```"
+    )
+  }
   writeLines(html, con = file, useBytes = TRUE)
   invisible(normalizePath(file, mustWork = FALSE))
 }
 
 attack_row_deletion <- function(model, claim, data, intensity, alpha, kill_rule, cluster = NULL) {
+  context <- attack_context(model)
+  if (!is.null(context) && (!is.null(context$constraints$unit) || context$control$exact > 0)) {
+    return(constrained_row_search(model, claim, data, intensity, alpha, kill_rule, cluster))
+  }
   n <- nrow(data)
   max_k <- switch(intensity,
     fast = min(5, n - 3),
@@ -622,6 +765,7 @@ attack_row_deletion <- function(model, claim, data, intensity, alpha, kill_rule,
     deep = min(40, max(1, floor(0.1 * n))),
     insane = min(60, max(1, floor(0.2 * n)))
   )
+  if (!is.null(context)) max_k <- min(max_k, floor(context$constraints$max_delete * n))
   if (max_k < 1) {
     return(attack_result("row_deletion", "Influential row deletion", "unavailable", FALSE, claim, NA_real_, 100, "Not enough rows to attack.", list()))
   }
@@ -649,17 +793,19 @@ attack_row_deletion <- function(model, claim, data, intensity, alpha, kill_rule,
       "row_deletion", name, "killed", TRUE, search$claim,
       length(search$rows) / n, severity_from_distance(length(search$rows) / n),
       paste0("remove ", length(search$rows), " row", if (length(search$rows) == 1) "" else "s", " -> p = ", fmt_p(search$claim$p_value)),
-      list(rows = search$rows, rows_removed = length(search$rows), method = search$method, curve = search$curve)
+      list(rows = search$rows, row_ids = rownames(data)[search$rows], rows_removed = length(search$rows), method = search$method, curve = search$curve)
     )
   } else {
     individual <- attack_result(
       "row_deletion", name, "survived", FALSE, search$claim,
       max_k / n, 0,
-      paste0("survived removal of ", max_k, " influential row", if (max_k == 1) "" else "s"),
+      paste0("no kill found through removal of ", length(search$rows), " influential rows (approximate search)"),
       list(rows = search$rows, rows_removed = length(search$rows), method = search$method, curve = search$curve)
     )
   }
-  if (is.null(cluster)) return(individual)
+  if (is.null(cluster)) {
+    return(individual)
+  }
   bind_attack_rows(list(
     individual,
     attack_group_deletion(model, claim, data, cluster, intensity, alpha, kill_rule)
@@ -753,9 +899,10 @@ attack_standard_error <- function(model, claim, data, intensity, alpha, kill_rul
       if (inherits(robust, "try-error") || !claim$term %in% rownames(robust)) {
         return(NULL)
       }
-      robust_claim <- claim
-      robust_claim$std_error <- unname(robust[claim$term, 2])
-      robust_claim$statistic <- unname(robust[claim$term, 3])
+      robust_claim <- inference_claim(
+        claim, unname(robust[claim$term, 2]),
+        if (inherits(model, "lm") && !inherits(model, "glm")) stats::df.residual(model) else Inf
+      )
       robust_claim$p_value <- robust_p_value(model, unname(robust[claim$term, 3]), unname(robust[claim$term, 4]), claim$alternative %||% "two.sided")
       killed <- is_killed(robust_claim, claim, alpha, kill_rule)
       attack_result(
@@ -769,10 +916,18 @@ attack_standard_error <- function(model, claim, data, intensity, alpha, kill_rul
     rows <- c(rows, hc_rows)
   }
 
-  b <- switch(intensity, fast = 80, normal = 200, deep = 500, insane = 1000)
-  boot_p <- bootstrap_p_value(model, data, claim$term, b, seed, claim$alternative %||% "two.sided")
+  b <- switch(intensity,
+    fast = 80,
+    normal = 200,
+    deep = 500,
+    insane = 1000
+  )
+  boot_p <- bootstrap_p_value(model, data, claim$term, b, seed, claim$alternative %||% "two.sided", alpha)
   boot_claim <- claim
-  boot_claim$p_value <- boot_p
+  boot_claim$p_value <- as.numeric(boot_p)
+  interval <- attr(boot_p, "interval") %||% c(NA_real_, NA_real_)
+  boot_claim$conf_low <- interval[1]
+  boot_claim$conf_high <- interval[2]
   killed <- is_killed(boot_claim, claim, alpha, kill_rule)
   rows <- c(rows, list(attack_result(
     "standard_error", "Bootstrap uncertainty",
@@ -785,7 +940,7 @@ attack_standard_error <- function(model, claim, data, intensity, alpha, kill_rul
 }
 
 attack_covariate_drop <- function(model, claim, data, alpha, kill_rule) {
-  formula <- stats::formula(model)
+  formula <- linear_formula(stats::formula(model))
   labels <- attr(stats::terms(formula), "term.labels")
   raw_term <- claim_variable(model, claim$term)
   candidates <- setdiff(labels, raw_term)
@@ -817,7 +972,7 @@ attack_covariate_drop <- function(model, claim, data, alpha, kill_rule) {
 }
 
 attack_specification <- function(model, claim, data, intensity, alpha, kill_rule) {
-  formula <- stats::formula(model)
+  formula <- linear_formula(stats::formula(model))
   outcome <- all.vars(formula)[1]
   labels <- attr(stats::terms(formula), "term.labels")
   target <- match_formula_term(claim$term, labels)
@@ -837,27 +992,43 @@ attack_specification <- function(model, claim, data, intensity, alpha, kill_rule
     ))
   }
 
-  spec_limit <- switch(intensity, fast = 4, normal = 16, deep = 64, insane = 256)
+  spec_limit <- switch(intensity,
+    fast = 4,
+    normal = 16,
+    deep = 64,
+    insane = 256
+  )
   specs <- bounded_specification_grid(target, adjustments, spec_limit)
+  spec_claims <- vector("list", length(specs))
   rows <- lapply(seq_along(specs), function(i) {
     rhs_terms <- specs[[i]]
     omitted <- setdiff(adjustments, rhs_terms)
-    if (!length(omitted)) return(NULL)
+    if (!length(omitted)) {
+      return(NULL)
+    }
     spec_formula <- formula
     for (term_to_drop in omitted) {
       spec_formula <- stats::update.formula(spec_formula, paste(". ~ . -", term_to_drop))
     }
     fit <- try(refit_model(model, data, formula = spec_formula), silent = TRUE)
-    if (inherits(fit, "try-error")) return(NULL)
+    if (inherits(fit, "try-error")) {
+      return(NULL)
+    }
     claim_s <- try(extract_claim(fit, claim$term, alpha = alpha, alternative = claim$alternative %||% "two.sided", kill_rule = kill_rule), silent = TRUE)
-    if (inherits(claim_s, "try-error")) return(NULL)
+    if (inherits(claim_s, "try-error")) {
+      return(NULL)
+    }
+    spec_claims[[i]] <<- claim_s
     data.frame(
+      candidate = i,
       formula = deparse(spec_formula),
       terms_kept = paste(rhs_terms, collapse = " + "),
       omitted = paste(omitted, collapse = ", "),
       omitted_count = length(omitted),
       estimate = claim_s$estimate,
       p_value = claim_s$p_value,
+      conf_low = claim_s$conf_low,
+      conf_high = claim_s$conf_high,
       killed = is_killed(claim_s, claim, alpha, kill_rule),
       stringsAsFactors = FALSE
     )
@@ -874,9 +1045,7 @@ attack_specification <- function(model, claim, data, intensity, alpha, kill_rule
   if (nrow(killed_tbl)) {
     killed_tbl <- killed_tbl[order(killed_tbl$omitted_count, -killed_tbl$p_value), , drop = FALSE]
     best <- killed_tbl[1, , drop = FALSE]
-    spec_claim <- claim
-    spec_claim$estimate <- best$estimate
-    spec_claim$p_value <- best$p_value
+    spec_claim <- spec_claims[[best$candidate]]
     distance <- best$omitted_count / max(1, length(adjustments))
     return(attack_result(
       "specification", "Bounded specification search", "killed", TRUE, spec_claim,
@@ -887,9 +1056,7 @@ attack_specification <- function(model, claim, data, intensity, alpha, kill_rule
   }
 
   best <- spec_tbl[which.max(spec_tbl$p_value), , drop = FALSE]
-  spec_claim <- claim
-  spec_claim$estimate <- best$estimate
-  spec_claim$p_value <- best$p_value
+  spec_claim <- spec_claims[[best$candidate]]
   attack_result(
     "specification", "Bounded specification search", "survived", FALSE, spec_claim,
     1, 0,
@@ -970,10 +1137,16 @@ attack_measurement_error <- function(model, claim, data, intensity, alpha, kill_
     deep = seq(0.025, 0.5, length.out = 10),
     insane = seq(0.01, 0.75, length.out = 16)
   )
-  b <- switch(intensity, fast = 30, normal = 80, deep = 150, insane = 300)
+  b <- switch(intensity,
+    fast = 30,
+    normal = 80,
+    deep = 150,
+    insane = 300
+  )
 
   rows <- list(attack_continuous_noise(
-    model, claim, data, variable = outcome, attack_name = "Outcome noise",
+    model, claim, data,
+    variable = outcome, attack_name = "Outcome noise",
     target_label = "outcome", grid = grid, b = b, seed = seed + 1000,
     alpha = alpha, kill_rule = kill_rule
   ))
@@ -982,7 +1155,8 @@ attack_measurement_error <- function(model, claim, data, intensity, alpha, kill_
   for (i in seq_along(numeric_predictors)) {
     variable <- numeric_predictors[[i]]
     rows <- c(rows, list(attack_continuous_noise(
-      model, claim, data, variable = variable,
+      model, claim, data,
+      variable = variable,
       attack_name = paste0("Predictor noise: ", variable),
       target_label = paste0(variable, " predictor"), grid = grid, b = b,
       seed = seed + 1100 + i, alpha = alpha, kill_rule = kill_rule
@@ -991,7 +1165,8 @@ attack_measurement_error <- function(model, claim, data, intensity, alpha, kill_
 
   term_variable <- claim_variable(model, claim$term)
   rows <- c(rows, list(attack_binary_flip(
-    model, claim, data, variable = term_variable, intensity = intensity,
+    model, claim, data,
+    variable = term_variable, intensity = intensity,
     seed = seed + 1500, alpha = alpha, kill_rule = kill_rule
   )))
 
@@ -999,6 +1174,11 @@ attack_measurement_error <- function(model, claim, data, intensity, alpha, kill_
 }
 
 attack_continuous_noise <- function(model, claim, data, variable, attack_name, target_label, grid, b, seed, alpha, kill_rule) {
+  context <- attack_context(model)
+  if (!is.null(context)) grid <- grid[grid <= context$constraints$max_noise]
+  if (!length(grid)) {
+    return(unavailable_attack("measurement_error", claim, "No noise levels permitted by max_noise."))
+  }
   if (!variable %in% names(data) || !is.numeric(data[[variable]])) {
     return(attack_result("measurement_error", attack_name, "unavailable", FALSE, claim, NA_real_, 0, paste0(target_label, " is not numeric."), list(variable = variable)))
   }
@@ -1020,9 +1200,17 @@ attack_continuous_noise <- function(model, claim, data, variable, attack_name, t
       killed[i] <- is_killed(c_i, claim, alpha, kill_rule)
       p_values[i] <- c_i$p_value
     }
-    data.frame(level = level, kill_rate = mean(killed, na.rm = TRUE), p_value = stats::median(p_values, na.rm = TRUE))
+    valid <- is.finite(p_values)
+    data.frame(
+      level = level, kill_rate = if (any(valid)) mean(killed[valid]) else NA_real_,
+      p_value = if (any(valid)) stats::median(p_values[valid]) else NA_real_, valid_refits = sum(valid)
+    )
   })
   curve <- do.call(rbind, curve)
+  curve <- curve[is.finite(curve$kill_rate), , drop = FALSE]
+  if (!nrow(curve)) {
+    return(unavailable_attack("measurement_error", claim, "No valid measurement-error refits."))
+  }
   hit <- curve[curve$kill_rate >= 0.5, , drop = FALSE]
   if (nrow(hit)) {
     row <- hit[1, ]
@@ -1054,10 +1242,17 @@ measurement_numeric_predictors <- function(model, claim, data, intensity) {
   predictors <- predictors[vapply(predictors, function(variable) {
     is.numeric(data[[variable]]) && !is_binary_variable(data[[variable]])
   }, logical(1))]
-  if (!length(predictors)) return(character())
+  if (!length(predictors)) {
+    return(character())
+  }
   term_variable <- claim_variable(model, claim$term)
   predictors <- unique(c(intersect(term_variable, predictors), setdiff(predictors, term_variable)))
-  limit <- switch(intensity, fast = 1, normal = 2, deep = 4, insane = 6)
+  limit <- switch(intensity,
+    fast = 1,
+    normal = 2,
+    deep = 4,
+    insane = 6
+  )
   predictors[seq_len(min(limit, length(predictors)))]
 }
 
@@ -1074,7 +1269,12 @@ attack_binary_flip <- function(model, claim, data, variable, intensity, seed, al
     deep = c(0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2),
     insane = c(0.005, 0.01, 0.02, 0.035, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3)
   )
-  b <- switch(intensity, fast = 30, normal = 80, deep = 150, insane = 300)
+  b <- switch(intensity,
+    fast = 30,
+    normal = 80,
+    deep = 150,
+    insane = 300
+  )
   set.seed(seed)
   values <- unique(stats::na.omit(data[[variable]]))
   curve <- lapply(grid, function(level) {
@@ -1096,9 +1296,17 @@ attack_binary_flip <- function(model, claim, data, variable, intensity, seed, al
       killed[i] <- is_killed(c_i, claim, alpha, kill_rule)
       p_values[i] <- c_i$p_value
     }
-    data.frame(level = level, kill_rate = mean(killed, na.rm = TRUE), p_value = stats::median(p_values, na.rm = TRUE))
+    valid <- is.finite(p_values)
+    data.frame(
+      level = level, kill_rate = if (any(valid)) mean(killed[valid]) else NA_real_,
+      p_value = if (any(valid)) stats::median(p_values[valid]) else NA_real_, valid_refits = sum(valid)
+    )
   })
   curve <- do.call(rbind, curve)
+  curve <- curve[is.finite(curve$kill_rate), , drop = FALSE]
+  if (!nrow(curve)) {
+    return(unavailable_attack("measurement_error", claim, "No valid label-flip refits."))
+  }
   hit <- curve[curve$kill_rate >= 0.5, , drop = FALSE]
   flip_claim <- claim
   if (nrow(hit)) {
@@ -1131,7 +1339,12 @@ attack_placebo <- function(model, claim, data, intensity, seed, placebo_outcomes
   if (!variable %in% names(data) || grepl(":", claim$term, fixed = TRUE)) {
     return(attack_result("placebo", "Treatment-label permutation", "unavailable", FALSE, claim, NA_real_, 0, "Term cannot be safely mapped to one raw variable.", list()))
   }
-  b <- switch(intensity, fast = 80, normal = 200, deep = 500, insane = 1000)
+  b <- switch(intensity,
+    fast = 80,
+    normal = 200,
+    deep = 500,
+    insane = 1000
+  )
   rows <- list(
     attack_placebo_permutation(model, claim, data, variable, b, seed + 2000),
     attack_placebo_fake_predictor(model, claim, data, variable, b, seed + 2500)
@@ -1224,7 +1437,12 @@ attack_split_stability <- function(model, claim, data, intensity, alpha, kill_ru
     deep = c(0.1, 0.15, 0.2, 0.25, 0.3, 0.4),
     insane = c(0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5)
   )
-  b <- switch(intensity, fast = 30, normal = 80, deep = 150, insane = 300)
+  b <- switch(intensity,
+    fast = 30,
+    normal = 80,
+    deep = 150,
+    insane = 300
+  )
   min_train <- max(8, length(stats::coef(model)) + 3)
 
   variable <- raw_variable_from_term(claim$term)
@@ -1348,7 +1566,9 @@ attack_stratified_split_stability <- function(model, claim, data, variable, grid
 
 can_stratify_split <- function(x) {
   values <- stats::na.omit(x)
-  if (!length(values)) return(FALSE)
+  if (!length(values)) {
+    return(FALSE)
+  }
   groups <- table(values)
   length(groups) >= 2 && length(groups) <= 8 && all(groups >= 4)
 }
@@ -1483,11 +1703,15 @@ placebo_curve <- function(p_values, estimates, stronger) {
 
 unique_fake_predictor_name <- function(data) {
   base <- "falsifyr_fake_predictor"
-  if (!base %in% names(data)) return(base)
+  if (!base %in% names(data)) {
+    return(base)
+  }
   i <- 1
   repeat {
     candidate <- paste0(base, "_", i)
-    if (!candidate %in% names(data)) return(candidate)
+    if (!candidate %in% names(data)) {
+      return(candidate)
+    }
     i <- i + 1
   }
 }
@@ -1511,14 +1735,29 @@ attack_htest_limitations <- function(claim, families) {
 }
 
 htest_output_family <- function(family) {
-  if (identical(family, "covariate_drop")) return("covariate")
+  if (identical(family, "covariate_drop")) {
+    return("covariate")
+  }
   family
 }
 
 recover_model_data <- function(model, data = NULL, caller = parent.frame()) {
   if (!is.null(data)) {
     needed <- all.vars(stats::formula(model))
-    return(stats::na.omit(as.data.frame(data)[, needed, drop = FALSE]))
+    source <- as.data.frame(data)
+    if (!all(needed %in% names(source))) stop("Model variables are missing from data.", call. = FALSE)
+    source <- source[stats::complete.cases(source[, needed, drop = FALSE]), , drop = FALSE]
+    frame <- try(stats::model.frame(model), silent = TRUE)
+    if (!inherits(frame, "try-error") && is.data.frame(frame)) {
+      index <- match(rownames(source), rownames(frame))
+      if (!anyNA(index)) {
+        weights <- stats::model.weights(frame)
+        offset <- stats::model.offset(frame)
+        if (!is.null(weights)) source[["(weights)"]] <- weights[index]
+        if (!is.null(offset)) source[["(offset)"]] <- offset[index]
+      }
+    }
+    return(source)
   }
   if (inherits(model, "coxph")) {
     called_data <- try(model$call$data, silent = TRUE)
@@ -1537,22 +1776,22 @@ recover_original_data <- function(model, data = NULL, caller = parent.frame(), e
   needed <- all.vars(stats::formula(model))
   vars <- unique(c(needed, extra_vars))
   if (!is.null(data)) {
-    available <- intersect(vars, names(as.data.frame(data)))
-    return(as.data.frame(data)[, available, drop = FALSE])
+    return(as.data.frame(data))
   }
   called_data <- try(model$call$data, silent = TRUE)
   if (!inherits(called_data, "try-error") && !is.null(called_data)) {
     original <- try(eval(called_data, envir = caller), silent = TRUE)
     if (!inherits(original, "try-error") && is.data.frame(original) && all(needed %in% names(original))) {
-      available <- intersect(vars, names(original))
-      return(as.data.frame(original[, available, drop = FALSE]))
+      return(as.data.frame(original))
     }
   }
   stats::model.frame(model)
 }
 
 normalize_placebo_outcomes <- function(outcome) {
-  if (is.null(outcome)) return(character())
+  if (is.null(outcome)) {
+    return(character())
+  }
   if (!is.character(outcome)) {
     stop("`outcome` must be a character vector of placebo outcome names.", call. = FALSE)
   }
@@ -1561,7 +1800,9 @@ normalize_placebo_outcomes <- function(outcome) {
 }
 
 normalize_cluster <- function(cluster) {
-  if (is.null(cluster)) return(NULL)
+  if (is.null(cluster)) {
+    return(NULL)
+  }
   if (!is.character(cluster) || length(cluster) != 1 || is.na(cluster) || !nzchar(cluster)) {
     stop("`cluster` must be NULL or one non-empty column name.", call. = FALSE)
   }
@@ -1575,13 +1816,15 @@ attach_cluster_data <- function(model_data, original_data, cluster) {
   model_rows <- rownames(model_data)
   original_rows <- rownames(original_data)
   matched <- match(model_rows, original_rows)
-  if (anyNA(matched)) return(model_data)
+  if (anyNA(matched)) {
+    return(model_data)
+  }
   model_data[[cluster]] <- original_data[[cluster]][matched]
   model_data
 }
 
 supports_refit <- function(model) {
-  inherits(model, c("lm", "glm", "aov", "merMod", "coxph"))
+  inherits(model, c("lm", "glm", "aov", "merMod", "coxph", "fixest"))
 }
 
 refit_call_args <- function(formula, data, ...) {
@@ -1602,7 +1845,9 @@ refit_special_args <- function(data) {
 
 formula_without_offsets <- function(formula) {
   terms <- stats::terms(formula)
-  if (is.null(attr(terms, "offset"))) return(formula)
+  if (is.null(attr(terms, "offset"))) {
+    return(formula)
+  }
   response <- paste(deparse(formula[[2]], width.cutoff = 500), collapse = "")
   labels <- attr(terms, "term.labels")
   intercept <- attr(terms, "intercept")
@@ -1668,6 +1913,22 @@ run_attack_family <- function(family,
                               seed,
                               placebo_outcomes,
                               verbose) {
+  if (family %in% extended_attack_families() || family %in% names(attack_context(model)$extensions)) {
+    return(run_extended_family(
+      family, model, claim, model_data, original_data,
+      row_data, cluster, intensity, alpha, kill_rule, seed
+    ))
+  }
+  if (family %in% c("standard_error", "placebo", "split") &&
+        has_dependent_design(attack_context(model)$design)) {
+    return(run_design_family(family, model, claim, model_data, alpha, kill_rule, seed))
+  }
+  if (!is.null(attack_context(model)$spec) && family %in% c("standard_error", "placebo")) {
+    return(unavailable_attack(
+      family, claim,
+      "Coefficient-only inference is unavailable for estimand claims; use clustered inference or a custom extension."
+    ))
+  }
   progress_message <- switch(family,
     row_deletion = "Running row-deletion attack.",
     standard_error = "Running standard-error attack.",
@@ -1692,7 +1953,9 @@ run_attack_family <- function(family,
 }
 
 parallel_attack_map <- function(families, fun, enabled) {
-  if (!isTRUE(enabled) || length(families) < 2) return(lapply(families, fun))
+  if (!isTRUE(enabled) || length(families) < 2) {
+    return(lapply(families, fun))
+  }
   worker_environment <- new.env(parent = baseenv())
   captured_environment <- environment(fun)
   captured_names <- ls(captured_environment, all.names = TRUE)
@@ -1779,18 +2042,28 @@ choose_term <- function(coefs, term) {
   }
   if (!term %in% rownames(coefs)) {
     stop("Term `", term, "` was not found. Available terms: ",
-         paste(terms, collapse = ", "), call. = FALSE)
+      paste(terms, collapse = ", "),
+      call. = FALSE
+    )
   }
   term
 }
 
 safe_confint <- function(model, term, alpha) {
-  ci <- try(stats::confint.default(model, parm = term, level = 1 - alpha), silent = TRUE)
+  ci <- try(if (inherits(model, "lm") && !inherits(model, "glm")) {
+    stats::confint(model, parm = term, level = 1 - alpha)
+  } else {
+    stats::confint.default(model, parm = term, level = 1 - alpha)
+  }, silent = TRUE)
   if (inherits(ci, "try-error")) {
     ci <- try(stats::confint(model, parm = term, level = 1 - alpha), silent = TRUE)
   }
-  if (inherits(ci, "try-error")) return(c(NA_real_, NA_real_))
-  if (is.null(dim(ci))) return(unname(as.numeric(ci[1:2])))
+  if (inherits(ci, "try-error")) {
+    return(c(NA_real_, NA_real_))
+  }
+  if (is.null(dim(ci))) {
+    return(unname(as.numeric(ci[1:2])))
+  }
   unname(as.numeric(ci[1, 1:2]))
 }
 
@@ -1802,7 +2075,9 @@ rank_rows_for_claim <- function(model, claim) {
     return(order(sign(claim$estimate) * influence, decreasing = TRUE, na.last = NA))
   }
   cooks <- try(stats::cooks.distance(model), silent = TRUE)
-  if (!inherits(cooks, "try-error")) return(order(cooks, decreasing = TRUE, na.last = NA))
+  if (!inherits(cooks, "try-error")) {
+    return(order(cooks, decreasing = TRUE, na.last = NA))
+  }
   seq_len(n)
 }
 
@@ -1814,7 +2089,9 @@ row_deletion_ranked_search <- function(model, claim, data, rank, max_k, alpha, k
     if (is.null(evaluated)) next
     curve <- c(curve, list(row_curve_step(evaluated)))
     best <- evaluated
-    if (isTRUE(evaluated$killed)) return(add_row_search_method(add_row_search_curve(evaluated, curve), "ranked"))
+    if (isTRUE(evaluated$killed)) {
+      return(add_row_search_method(add_row_search_curve(evaluated, curve), "ranked"))
+    }
   }
   add_row_search_method(add_row_search_curve(best, curve), "ranked")
 }
@@ -1837,7 +2114,9 @@ row_deletion_greedy_search <- function(model, claim, data, rank, max_k, candidat
     selected <- chosen$rows
     best <- chosen
     curve <- c(curve, list(row_curve_step(chosen)))
-    if (isTRUE(chosen$killed)) return(add_row_search_method(add_row_search_curve(chosen, curve), "greedy"))
+    if (isTRUE(chosen$killed)) {
+      return(add_row_search_method(add_row_search_curve(chosen, curve), "greedy"))
+    }
   }
   add_row_search_method(add_row_search_curve(best, curve), "greedy")
 }
@@ -1880,11 +2159,17 @@ row_deletion_beam_search <- function(model, claim, data, rank, max_k, candidate_
 
 evaluate_row_subset <- function(model, original_claim, data, rows, alpha, kill_rule) {
   rows <- unique(rows)
-  if (!length(rows) || length(rows) >= nrow(data) - 2) return(NULL)
+  if (!length(rows) || length(rows) >= nrow(data) - 2) {
+    return(NULL)
+  }
   fit <- try(refit_model(model, data[-rows, , drop = FALSE]), silent = TRUE)
-  if (inherits(fit, "try-error")) return(NULL)
+  if (inherits(fit, "try-error")) {
+    return(NULL)
+  }
   claim <- try(extract_claim(fit, original_claim$term, alpha = alpha, alternative = original_claim$alternative %||% "two.sided", kill_rule = kill_rule), silent = TRUE)
-  if (inherits(claim, "try-error")) return(NULL)
+  if (inherits(claim, "try-error")) {
+    return(NULL)
+  }
   list(
     rows = rows,
     claim = claim,
@@ -1894,37 +2179,53 @@ evaluate_row_subset <- function(model, original_claim, data, rows, alpha, kill_r
 }
 
 row_attack_progress <- function(claim, original_claim, kill_rule) {
-  if (kill_rule == "p_over_alpha" && is.finite(claim$p_value)) return(claim$p_value)
+  if (kill_rule == "p_over_alpha" && is.finite(claim$p_value)) {
+    return(claim$p_value)
+  }
   if (kill_rule == "ci_crosses_zero" && is.finite(claim$conf_low) && is.finite(claim$conf_high)) {
     return(-min(abs(claim$conf_low), abs(claim$conf_high)))
   }
-  if (kill_rule == "sign_flip") return(-sign(original_claim$estimate) * claim$estimate)
-  if (kill_rule == "effect_below_threshold" && is.finite(claim$estimate)) return(-abs(claim$estimate))
-  if (is.finite(claim$p_value)) return(claim$p_value)
+  if (kill_rule == "sign_flip") {
+    return(-sign(original_claim$estimate) * claim$estimate)
+  }
+  if (kill_rule == "effect_below_threshold" && is.finite(claim$estimate)) {
+    return(-abs(claim$estimate))
+  }
+  if (is.finite(claim$p_value)) {
+    return(claim$p_value)
+  }
   -Inf
 }
 
 add_row_search_method <- function(result, method) {
-  if (is.null(result)) return(NULL)
+  if (is.null(result)) {
+    return(NULL)
+  }
   result$method <- method
   result
 }
 
 add_row_search_curve <- function(result, curve) {
-  if (is.null(result)) return(NULL)
+  if (is.null(result)) {
+    return(NULL)
+  }
   curve <- Filter(Negate(is.null), curve)
   result$curve <- if (length(curve)) do.call(rbind, curve) else row_curve_empty()
   result
 }
 
 row_curve_step <- function(result) {
-  if (is.null(result)) return(NULL)
+  if (is.null(result)) {
+    return(NULL)
+  }
   data.frame(
     k = length(result$rows),
     rows_removed = length(result$rows),
     rows = paste(result$rows, collapse = ","),
     estimate = result$claim$estimate,
     p_value = result$claim$p_value,
+    conf_low = result$claim$conf_low,
+    conf_high = result$claim$conf_high,
     killed = isTRUE(result$killed),
     progress = result$progress,
     stringsAsFactors = FALSE
@@ -1938,13 +2239,15 @@ row_curve_empty <- function() {
     rows = character(),
     estimate = double(),
     p_value = double(),
+    conf_low = double(),
+    conf_high = double(),
     killed = logical(),
     progress = double(),
     stringsAsFactors = FALSE
   )
 }
 
-bootstrap_p_value <- function(model, data, term, b, seed, alternative = "two.sided") {
+bootstrap_p_value <- function(model, data, term, b, seed, alternative = "two.sided", alpha = 0.05) {
   set.seed(seed + 500)
   estimates <- rep(NA_real_, b)
   for (i in seq_len(b)) {
@@ -1955,13 +2258,22 @@ bootstrap_p_value <- function(model, data, term, b, seed, alternative = "two.sid
     if (!inherits(c_i, "try-error")) estimates[i] <- c_i$estimate
   }
   estimates <- estimates[is.finite(estimates)]
-  if (!length(estimates)) return(NA_real_)
-  if (identical(alternative, "less")) return(mean(estimates >= 0))
-  if (identical(alternative, "greater")) return(mean(estimates <= 0))
-  2 * min(mean(estimates <= 0), mean(estimates >= 0))
+  if (!length(estimates)) {
+    return(NA_real_)
+  }
+  p <- if (identical(alternative, "less")) {
+    mean(estimates >= 0)
+  } else if (identical(alternative, "greater")) {
+    mean(estimates <= 0)
+  } else {
+    2 * min(mean(estimates <= 0), mean(estimates >= 0))
+  }
+  attr(p, "interval") <- stats::quantile(estimates, c(alpha / 2, 1 - alpha / 2), names = FALSE)
+  p
 }
 
 attack_result <- function(family, name, status, killed, claim, kill_distance, severity, explanation, payload) {
+  if (is.null(payload$recipe) && !is.null(claim$recipe)) payload$recipe <- claim$recipe
   tibble::tibble(
     attack_id = paste0(family, "_", gsub("[^a-z0-9]+", "_", tolower(name))),
     attack_family = family,
@@ -1970,6 +2282,8 @@ attack_result <- function(family, name, status, killed, claim, kill_distance, se
     killed = killed,
     estimate = claim$estimate,
     p_value = claim$p_value,
+    conf_low = claim$conf_low %||% NA_real_,
+    conf_high = claim$conf_high %||% NA_real_,
     delta_p = claim$p_value - (claim$original_p_value %||% NA_real_),
     delta_estimate = NA_real_,
     kill_distance = kill_distance,
@@ -2042,7 +2356,12 @@ rank_attack_leaderboard <- function(attacks) {
   distance[!is.finite(distance)] <- Inf
   p_rank <- attacks$p_value
   p_rank[!is.finite(p_rank)] <- -Inf
-  ord <- order(status_rank, distance, -attacks$severity, -p_rank, attacks$attack_name)
+  priority <- if ("family_priority" %in% names(attacks)) {
+    attacks$family_priority
+  } else {
+    match(attacks$attack_family, unique(attacks$attack_family))
+  }
+  ord <- order(status_rank, priority, distance, -attacks$severity, -p_rank, attacks$attack_name)
   ranked <- attacks[ord, , drop = FALSE]
   ranked$leaderboard_rank <- seq_len(nrow(ranked))
   ranked
@@ -2057,32 +2376,51 @@ check_attack_result <- function(result) {
 
 pick_smallest_kill <- function(attacks) {
   killed <- attacks[attacks$killed %in% TRUE, , drop = FALSE]
-  if (!nrow(killed)) return(NULL)
-  killed <- killed[order(killed$kill_distance, -killed$severity, na.last = TRUE), , drop = FALSE]
+  if (!nrow(killed)) {
+    return(NULL)
+  }
+  killed <- rank_attack_leaderboard(killed)
   as.list(killed[1, ])
 }
 
 verdict_from_score <- function(score) {
-  if (score >= 80) return("RESILIENT")
-  if (score >= 60) return("STABLE")
-  if (score >= 40) return("MIXED")
-  if (score >= 20) return("FRAGILE")
+  if (!is.finite(score)) {
+    return("UNTESTED")
+  }
+  if (score >= 80) {
+    return("RESILIENT")
+  }
+  if (score >= 60) {
+    return("STABLE")
+  }
+  if (score >= 40) {
+    return("MIXED")
+  }
+  if (score >= 20) {
+    return("FRAGILE")
+  }
   "COLLAPSES"
 }
 
 placebo_rate_penalty <- function(attacks) {
-  if (is.null(attacks$payload) || !length(attacks$payload)) return(0)
+  if (is.null(attacks$payload) || !length(attacks$payload)) {
+    return(0)
+  }
   rates <- vapply(attacks$payload, function(payload) {
     rate <- payload$placebo_rate %||% NA_real_
     if (length(rate) != 1 || !is.finite(rate)) NA_real_ else rate
   }, numeric(1))
   rates <- rates[is.finite(rates)]
-  if (!length(rates)) return(0)
+  if (!length(rates)) {
+    return(0)
+  }
   round(25 * max(0, min(1, max(rates))))
 }
 
 severity_from_distance <- function(distance) {
-  if (!is.finite(distance)) return(0)
+  if (!is.finite(distance)) {
+    return(0)
+  }
   round(max(5, min(35, 35 * (1 - distance))))
 }
 
@@ -2102,20 +2440,28 @@ claim_variable <- function(model, term) {
     column <- match(term, colnames(matrix))
     assignment <- attr(matrix, "assign")[column]
     labels <- attr(terms, "term.labels")
-    if (is.finite(assignment) && assignment > 0 && assignment <= length(labels)) {
+    if (length(assignment) == 1L && is.finite(assignment) && assignment > 0 && assignment <= length(labels)) {
       variables <- all.vars(stats::as.formula(paste("~", labels[assignment])))
-      if (length(variables)) return(variables[1])
+      if (length(variables)) {
+        return(variables[1])
+      }
     }
   }
   raw_variable_from_term(term)
 }
 
 match_formula_term <- function(term, labels) {
-  if (term %in% labels) return(term)
+  if (term %in% labels) {
+    return(term)
+  }
   raw <- raw_variable_from_term(term)
-  if (raw %in% labels) return(raw)
+  if (raw %in% labels) {
+    return(raw)
+  }
   starts <- labels[vapply(labels, function(x) startsWith(term, x), logical(1))]
-  if (length(starts) == 1) return(starts)
+  if (length(starts) == 1) {
+    return(starts)
+  }
   NULL
 }
 
@@ -2129,7 +2475,9 @@ bounded_specification_grid <- function(target, adjustments, limit) {
     }
     for (combo in combos) {
       specs <- c(specs, list(c(target, combo)))
-      if (length(specs) >= limit) return(specs)
+      if (length(specs) >= limit) {
+        return(specs)
+      }
     }
   }
   specs
@@ -2172,7 +2520,9 @@ add_missing_factor_level <- function(x) {
 
 mode_value <- function(x) {
   non_missing <- x[!is.na(x)]
-  if (!length(non_missing)) return(NA)
+  if (!length(non_missing)) {
+    return(NA)
+  }
   tab <- sort(table(non_missing), decreasing = TRUE)
   names(tab)[1]
 }
@@ -2198,9 +2548,13 @@ missingness_distance <- function(method) {
 }
 
 missingness_imbalance <- function(data, predictors, exposure) {
-  if (!exposure %in% names(data)) return(NULL)
+  if (!exposure %in% names(data)) {
+    return(NULL)
+  }
   exposure_values <- unique(data[[exposure]])
-  if (length(exposure_values) > 8) return(NULL)
+  if (length(exposure_values) > 8) {
+    return(NULL)
+  }
   missing_any <- Reduce(`|`, lapply(data[predictors], is.na))
   stats::aggregate(
     list(missing_rate = missing_any),
@@ -2210,18 +2564,26 @@ missingness_imbalance <- function(data, predictors, exposure) {
 }
 
 fmt_num <- function(x) {
-  if (!is.finite(x)) return("NA")
+  if (!is.finite(x)) {
+    return("NA")
+  }
   formatC(x, digits = 3, format = "fg")
 }
 
 fmt_p <- function(x) {
-  if (!is.finite(x)) return("NA")
-  if (x < 0.001) return("<0.001")
+  if (!is.finite(x)) {
+    return("NA")
+  }
+  if (x < 0.001) {
+    return("<0.001")
+  }
   formatC(x, digits = 3, format = "f")
 }
 
 fmt_pct <- function(x) {
-  if (!is.finite(x)) return("NA")
+  if (!is.finite(x)) {
+    return("NA")
+  }
   paste0(formatC(100 * x, digits = 1, format = "f"), "%")
 }
 
@@ -2234,7 +2596,9 @@ esc <- function(x) {
 }
 
 smallest_kill_html <- function(kill) {
-  if (is.null(kill)) return("<p>No attack killed the claim in this run.</p>")
+  if (is.null(kill)) {
+    return("<p>No attack killed the claim in this run.</p>")
+  }
   details <- smallest_kill_details(kill)
   detail_html <- if (length(details)) {
     paste0("<br>", paste(esc(details), collapse = "<br>"))
@@ -2264,7 +2628,9 @@ smallest_kill_details <- function(kill) {
 
 attack_payload <- function(row_like) {
   payload <- row_like$payload %||% list()
-  if (length(payload) == 1 && is.list(payload[[1]])) return(payload[[1]])
+  if (length(payload) == 1 && is.list(payload[[1]])) {
+    return(payload[[1]])
+  }
   payload
 }
 
@@ -2278,6 +2644,8 @@ claim_card_html <- function(claim) {
     "<p><b>Claim:</b> ", esc(claim_label(claim)), "<br>",
     "<b>Formula:</b> <code>", esc(formula_text(claim$formula)), "</code><br>",
     alternative,
+    if (!is.null(claim$effect_scale)) paste0("<b>Effect scale:</b> ", esc(claim$effect_scale), "<br>") else "",
+    if (!is.null(claim$effect_threshold)) paste0("<b>Effect threshold:</b> ", fmt_num(claim$effect_threshold), "<br>") else "",
     "<b>Estimate:</b> ", fmt_num(claim$estimate), "<br>",
     "<b>p-value:</b> ", fmt_p(claim$p_value), "<br>",
     "<b>Confidence interval:</b> ", esc(ci_value_text(claim)), "</p>"
@@ -2285,6 +2653,7 @@ claim_card_html <- function(claim) {
 }
 
 claim_label <- function(claim) {
+  if (!is.null(claim$label)) return(claim$label)
   outcome <- claim$outcome %||% NA_character_
   if (length(outcome) == 1 && !is.na(outcome) && nzchar(outcome)) {
     return(paste0(claim$term, " -> ", outcome))
@@ -2293,7 +2662,9 @@ claim_label <- function(claim) {
 }
 
 formula_text <- function(formula) {
-  if (is.null(formula)) return("NA")
+  if (is.null(formula)) {
+    return("NA")
+  }
   paste(deparse(formula, width.cutoff = 500), collapse = " ")
 }
 
@@ -2310,17 +2681,23 @@ ci_value_text <- function(claim) {
 }
 
 weakest_assumptions <- function(attacks, n = 3) {
-  if (!nrow(attacks)) return(character())
+  if (!nrow(attacks)) {
+    return(character())
+  }
   killed <- attacks[attacks$killed %in% TRUE, , drop = FALSE]
-  if (!nrow(killed)) return(character())
-  killed <- killed[order(killed$kill_distance, -killed$severity, na.last = TRUE), , drop = FALSE]
+  if (!nrow(killed)) {
+    return(character())
+  }
+  killed <- rank_attack_leaderboard(killed)
   killed <- killed[seq_len(min(n, nrow(killed))), , drop = FALSE]
   labels <- vapply(killed$attack_family, family_label, character(1))
   paste0(labels, ": ", killed$explanation)
 }
 
 attacks_table_html <- function(attacks) {
-  if (!nrow(attacks)) return("<p>No attacks were run.</p>")
+  if (!nrow(attacks)) {
+    return("<p>No attacks were run.</p>")
+  }
   rows <- apply(attacks, 1, function(row) {
     paste0(
       "<tr><td>", esc(row[["leaderboard_rank"]]), "</td><td>", esc(row[["attack_family"]]), "</td><td>", esc(row[["attack_name"]]),
@@ -2328,12 +2705,16 @@ attacks_table_html <- function(attacks) {
       "</td><td>", esc(row[["explanation"]]), "</td></tr>"
     )
   })
-  paste0("<table><thead><tr><th>Rank</th><th>Family</th><th>Attack</th><th>Status</th><th>p-value</th><th>Explanation</th></tr></thead><tbody>",
-         paste(rows, collapse = ""), "</tbody></table>")
+  paste0(
+    "<table><thead><tr><th>Rank</th><th>Family</th><th>Attack</th><th>Status</th><th>p-value</th><th>Explanation</th></tr></thead><tbody>",
+    paste(rows, collapse = ""), "</tbody></table>"
+  )
 }
 
 family_sections_html <- function(attacks) {
-  if (!nrow(attacks)) return("<p>No attack families were run.</p>")
+  if (!nrow(attacks)) {
+    return("<p>No attack families were run.</p>")
+  }
   families <- unique(attacks$attack_family)
   sections <- lapply(families, function(family) {
     family_rows <- attacks[attacks$attack_family == family, , drop = FALSE]
@@ -2408,11 +2789,15 @@ limitations_html <- function(result) {
 }
 
 fragility_curves_html <- function(attacks) {
-  if (!nrow(attacks)) return("<p>No fragility curves were available.</p>")
+  if (!nrow(attacks)) {
+    return("<p>No fragility curves were available.</p>")
+  }
   has_curve <- vapply(attacks$payload, function(payload) {
     is.data.frame(payload$curve) && nrow(payload$curve) > 0
   }, logical(1))
-  if (!any(has_curve)) return("<p>No fragility curves were available for this run.</p>")
+  if (!any(has_curve)) {
+    return("<p>No fragility curves were available for this run.</p>")
+  }
   sections <- lapply(which(has_curve), function(i) {
     paste0(
       "<section><h3>", esc(attacks$attack_name[[i]]), "</h3>",
@@ -2428,7 +2813,9 @@ curve_table_html <- function(curve) {
     c("k", "rows_removed", "replicate", "level", "train_rows", "holdout_rows", "kill_rate", "estimate", "p_value", "killed", "rows"),
     names(curve)
   )
-  if (!length(columns)) return("<p>Curve data were recorded but cannot be displayed compactly.</p>")
+  if (!length(columns)) {
+    return("<p>Curve data were recorded but cannot be displayed compactly.</p>")
+  }
   shown <- utils::head(curve[columns], 12)
   header <- paste0("<tr>", paste0("<th>", esc(curve_column_label(columns)), "</th>", collapse = ""), "</tr>")
   rows <- apply(shown, 1, function(row) {
@@ -2463,11 +2850,21 @@ curve_column_label <- function(columns) {
 }
 
 curve_cell_value <- function(value, column) {
-  if (length(value) != 1 || is.na(value)) return("NA")
-  if (column == "p_value") return(fmt_p(as.numeric(value)))
-  if (column == "kill_rate") return(fmt_pct(as.numeric(value)))
-  if (column %in% c("estimate", "level")) return(fmt_num(as.numeric(value)))
-  if (column == "killed") return(if (as.logical(value)) "yes" else "no")
+  if (length(value) != 1 || is.na(value)) {
+    return("NA")
+  }
+  if (column == "p_value") {
+    return(fmt_p(as.numeric(value)))
+  }
+  if (column == "kill_rate") {
+    return(fmt_pct(as.numeric(value)))
+  }
+  if (column %in% c("estimate", "level")) {
+    return(fmt_num(as.numeric(value)))
+  }
+  if (column == "killed") {
+    return(if (as.logical(value)) "yes" else "no")
+  }
   as.character(value)
 }
 
@@ -2503,13 +2900,19 @@ capture_session_info <- function() {
 }
 
 html_value <- function(x, collapse = "") {
-  if (is.null(x) || !length(x)) return("NA")
-  if (all(is.na(x))) return("NA")
+  if (is.null(x) || !length(x)) {
+    return("NA")
+  }
+  if (all(is.na(x))) {
+    return("NA")
+  }
   esc(paste(x, collapse = collapse))
 }
 
 session_info_html <- function(x) {
-  if (is.null(x) || !length(x)) return("NA")
+  if (is.null(x) || !length(x)) {
+    return("NA")
+  }
   paste0(
     "<details><summary>Show session info</summary><pre>",
     esc(paste(x, collapse = "\n")),

@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, master]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,6 +13,13 @@ jobs:
   R-CMD-check:
     name: ${{ matrix.config.os }} (R ${{ matrix.config.r }})
     runs-on: ${{ matrix.config.os }}
+    timeout-minutes: 40
+    env:
+      _R_CHECK_CRAN_INCOMING_: 'true'
+      _R_CHECK_FORCE_SUGGESTS_: 'true'
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+      TEXLIVE_PREFER_OWN: '1'
 
     strategy:
       fail-fast: false
@@ -19,22 +27,82 @@ jobs:
         config:
           - {os: ubuntu-latest, r: devel}
           - {os: ubuntu-latest, r: release}
+          - {os: ubuntu-latest, r: oldrel-1}
           - {os: macos-latest, r: release}
+          - {os: macos-15-intel, r: '4.6.2'}
           - {os: windows-latest, r: release}
 
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install native Intel R
+        if: matrix.config.os == 'macos-15-intel'
+        run: |
+          curl --fail --location https://cran.r-project.org/bin/macosx/big-sur-x86_64/base/R-4.6.2-x86_64.pkg --output "$RUNNER_TEMP/R.pkg"
+          pkgutil --check-signature "$RUNNER_TEMP/R.pkg"
+          sudo installer -pkg "$RUNNER_TEMP/R.pkg" -target /
+          sudo mkdir -p /opt/R/x86_64
+          sudo chown "$(id -un)" /opt/R/x86_64
+          echo "/Library/Frameworks/R.framework/Resources/bin" >> "$GITHUB_PATH"
+          brew install --force-bottle checkbashisms
+
       - uses: r-lib/actions/setup-r@v2
         with:
           r-version: ${{ matrix.config.r }}
+          install-r: ${{ matrix.config.os != 'macos-15-intel' }}
           use-public-rspm: true
+          Ncpus: 2
+
+      - name: Install CRAN Intel check utilities
+        if: matrix.config.os == 'macos-15-intel'
+        shell: Rscript {0}
+        run: |
+          source("https://mac.r-project.org/bin/install.R")
+          install.libs(c("qpdf", "tidy", "pkgconfig"), dependencies = FALSE)
+          cat("/opt/R/x86_64/bin\n", file = Sys.getenv("GITHUB_PATH"), append = TRUE)
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          extra-packages: |
+            any::rcmdcheck
+            any::RcppEigen
+            any::cpp11
           needs: check
+          dependencies: 'c("Depends", "Imports", "LinkingTo", "Suggests")'
+          install-pandoc: true
+          install-quarto: false
+
+      - uses: r-lib/actions/setup-tinytex@v2
+
+      - name: Install manual toolchain dependencies
+        shell: Rscript {0}
+        run: |
+          tinytex::tlmgr_install(c("courier", "makeindex"))
+          stopifnot(nzchar(Sys.which("makeindex")))
+
+      - name: Install HTML validator on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes tidy
+
+      - name: Install HTML validator on macOS
+        if: matrix.config.os == 'macos-latest'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: |
+          brew install tidy-html5
+          echo "$(brew --prefix tidy-html5)/bin" >> "$GITHUB_PATH"
+
+      - name: Install optional wild cluster backend
+        if: matrix.config.os == 'ubuntu-latest' && matrix.config.r == 'release'
+        shell: Rscript {0}
+        run: |
+          install.packages("fwildclusterboot",
+            repos = c("https://s3alfisc.r-universe.dev", "https://cloud.r-project.org"))
+          stopifnot(requireNamespace("fwildclusterboot", quietly = TRUE))
 
       - uses: r-lib/actions/check-r-package@v2
         with:
-          args: 'c("--no-manual", "--as-cran")'
+          args: 'c("--as-cran")'
+          error-on: '"warning"'

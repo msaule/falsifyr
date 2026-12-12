@@ -15,6 +15,12 @@ The survival score is a communication device, not a formal probability that a
 claim is true. It summarizes how easily the named claim died under the attacks
 that were run.
 
+Scoring penalizes killed attack families and the worst recorded kill severity,
+rather than counting every killed variant. Repeating the same variant or
+changing reporting priority does not change the score. Read the score together
+with `result$coverage`: unavailable attacks and unfinished searches are not
+evidence of resilience. Runs with no completed evidence receive no score.
+
 ```{r}
 library(falsifyr)
 
@@ -50,8 +56,9 @@ Use the verdict as a guide for reading the report:
 - `MIXED`: some attacks matter, but the claim is not collapsing everywhere.
 - `FRAGILE`: a small or plausible perturbation can kill the claim.
 - `COLLAPSES`: the claim dies under multiple or very small perturbations.
-- `UNTESTED`: the object supports claim extraction, but not enough retained data
-  are available for perturbation attacks.
+- `UNTESTED`: no requested attack produced completed evidence. This includes
+  limited model objects, unavailable methods, and runs stopped before evidence
+  could be obtained.
 
 The safest interpretation is always attack-specific: a row-deletion kill,
 missing-data kill, or measurement-error kill tells you which assumption the

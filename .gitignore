@@ -7,3 +7,6 @@
 /doc/
 /Meta/
 /site/
+/docs/review/*.rds
+/docs/review/attack-quarto.html
+/docs/review/attack_files/
