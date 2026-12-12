@@ -571,7 +571,8 @@ is_killed <- function(claim,
 #' leaderboard.
 #'
 #' @param attacks A data frame of attack results.
-#' @param smallest_kill Optional row-like object describing the smallest kill.
+#' @param smallest_kill Retained for compatibility. Scoring uses the worst
+#'   recorded kill severity, independently of reporting priority.
 #'
 #' @return Integer survival score from 0 to 100.
 #' @examples
@@ -589,9 +590,8 @@ score_survival <- function(attacks, smallest_kill = NULL) {
   }
   families <- length(unique(attacks$attack_family[tested & attacks$killed %in% TRUE]))
   score <- 100 - families * 18
-  if (!is.null(smallest_kill) && isTRUE(smallest_kill$killed)) {
-    score <- score - smallest_kill$severity
-  }
+  severity <- attacks$severity[attacks$killed %in% TRUE & is.finite(attacks$severity)]
+  if (length(severity)) score <- score - max(severity)
   score <- score - placebo_rate_penalty(unique_attack_variants(attacks))
   max(0, min(100, round(score)))
 }

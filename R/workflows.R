@@ -184,6 +184,7 @@ compare_attacks <- function(before, after) {
     list(
       term = x$claim$term, scale = x$claim$effect_scale,
       alpha = x$claim$alpha, alternative = x$claim$alternative,
+      model_class = x$claim$model_class, family = x$claim$family, link = x$claim$link,
       kill_rule = x$claim$kill_rule, threshold = x$claim$effect_threshold,
       estimand = if (is.null(spec)) {
         NULL

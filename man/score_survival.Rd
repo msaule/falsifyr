@@ -9,7 +9,8 @@ score_survival(attacks, smallest_kill = NULL)
 \arguments{
 \item{attacks}{A data frame of attack results.}
 
-\item{smallest_kill}{Optional row-like object describing the smallest kill.}
+\item{smallest_kill}{Retained for compatibility. Scoring uses the worst
+recorded kill severity, independently of reporting priority.}
 }
 \value{
 Integer survival score from 0 to 100.
