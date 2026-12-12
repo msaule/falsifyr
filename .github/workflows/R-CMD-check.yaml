@@ -35,6 +35,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install Intel macOS check utilities
+        if: matrix.config.os == 'macos-15-intel'
+        run: brew install --force-bottle qpdf pkgconfig checkbashisms ghostscript
+
       - uses: r-lib/actions/setup-r@v2
         with:
           r-version: ${{ matrix.config.r }}
@@ -54,9 +58,11 @@ jobs:
 
       - uses: r-lib/actions/setup-tinytex@v2
 
-      - name: Install manual URL font
+      - name: Install manual toolchain dependencies
         shell: Rscript {0}
-        run: tinytex::tlmgr_install("courier")
+        run: |
+          tinytex::tlmgr_install(c("courier", "makeindex"))
+          stopifnot(nzchar(Sys.which("makeindex")))
 
       - name: Install HTML validator on Linux
         if: runner.os == 'Linux'
@@ -79,23 +85,6 @@ jobs:
           install.packages("fwildclusterboot",
             repos = c("https://s3alfisc.r-universe.dev", "https://cloud.r-project.org"))
           stopifnot(requireNamespace("fwildclusterboot", quietly = TRUE))
-
-      - name: Diagnose Windows manual toolchain
-        if: runner.os == 'Windows'
-        shell: Rscript {0}
-        run: |
-          package <- normalizePath(".", winslash = "/")
-          directory <- file.path(Sys.getenv("RUNNER_TEMP"), "manual-check")
-          dir.create(directory, showWarnings = FALSE)
-          setwd(directory)
-          print(Sys.which(c("pdflatex", "texi2dvi", "texify", "makeindex")))
-          tools:::..Rd2pdf(c("--no-clean", "--output=manual.pdf", package), quit = FALSE)
-
-      - uses: actions/upload-artifact@v4
-        if: failure() && runner.os == 'Windows'
-        with:
-          name: windows-manual-diagnostics
-          path: ${{ runner.temp }}/manual-check
 
       - uses: r-lib/actions/check-r-package@v2
         with:
