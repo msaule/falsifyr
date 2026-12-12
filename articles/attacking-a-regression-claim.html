@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">falsifyr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -80,30 +80,30 @@ question is:</p>
 <span></span>
 <span><span class="va">res</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">--</span> <span style="font-weight: bold;">FALSIFYR ATTACK</span> <span style="color: #00BBBB;">-------------------------------------------------------------</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">FALSIFYR ATTACK</span> <span style="color: #00BBBB;">─────────────────────────────────────────────────────────────</span></span></span>
 <span><span class="co">#&gt; Claim</span></span>
 <span><span class="co">#&gt; treatment -&gt; score</span></span>
 <span><span class="co">#&gt; formula: score ~ treatment + age + baseline_score</span></span>
 <span><span class="co">#&gt; estimate: 0.443</span></span>
 <span><span class="co">#&gt; p-value: 0.041</span></span>
-<span><span class="co">#&gt; confidence interval: [0.0251, 0.861]</span></span>
+<span><span class="co">#&gt; confidence interval: [0.0177, 0.868]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Verdict</span></span>
-<span><span class="co">#&gt; COLLAPSES | survival score: 0/100</span></span>
+<span><span class="co">#&gt; COLLAPSES | survival score: 11/100</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Smallest kill</span></span>
-<span><span class="co">#&gt; Binary label flip: 50% kill rate after flipping 1.0% of treatment labels</span></span>
-<span><span class="co">#&gt; Method: binary_flip</span></span>
-<span><span class="co">#&gt; Variable: treatment</span></span>
+<span><span class="co">#&gt; Influential row deletion: remove 1 row -&gt; p = 0.069</span></span>
+<span><span class="co">#&gt; Rows: 43</span></span>
+<span><span class="co">#&gt; Method: ranked</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Weakest assumptions</span></span>
-<span><span class="co">#&gt; 1. Measurement error: 50% kill rate after flipping 1.0% of treatment labels</span></span>
-<span><span class="co">#&gt; 2. Row deletion / influence: remove 1 row -&gt; p = 0.069</span></span>
-<span><span class="co">#&gt; 3. Missing data: Median imputation -&gt; p = 0.109</span></span>
+<span><span class="co">#&gt; 1. Row deletion / influence: remove 1 row -&gt; p = 0.069</span></span>
+<span><span class="co">#&gt; 2. Missing data: Median imputation -&gt; p = 0.109</span></span>
+<span><span class="co">#&gt; 3. Missing data: Mean imputation -&gt; p = 0.097</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Died under</span></span>
-<span><span class="co">#&gt; Binary label flip; Influential row deletion; Median imputation; Mean</span></span>
-<span><span class="co">#&gt; imputation; Mode/explicit-missing imputation; Outcome noise</span></span>
+<span><span class="co">#&gt; Influential row deletion; Median imputation; Mean imputation;</span></span>
+<span><span class="co">#&gt; Mode/explicit-missing imputation; Binary label flip; Outcome noise</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Survived</span></span>
 <span><span class="co">#&gt; Missingness-indicator imputation; Predictor noise: age</span></span>
@@ -111,31 +111,35 @@ question is:</p>
 <span><span class="co">#&gt; A killed claim is fragile under an attack; that does not prove it is false.</span></span>
 <span><span class="co">#&gt; Use plot(x) for survival map.</span></span>
 <span><span class="co">#&gt; Use report(x, "attack.html") for full report.</span></span></code></pre></div>
-<p>The headline is the smallest kill. In the attack table,
-<code>leaderboard_rank</code> orders perturbations by lethality and kill
-distance.</p>
+<p>The headline is the smallest kill found within the stated search. The
+attack table orders killed claims first, then uses the declared family
+priority and distance within each family. Distances in different units
+are not directly comparable. A minimum is certified only within an
+exhaustively evaluated finite search space.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span><span class="op">$</span><span class="va">attacks</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"leaderboard_rank"</span>, <span class="st">"attack_family"</span>, <span class="st">"attack_name"</span>, <span class="st">"status"</span>, <span class="st">"p_value"</span>, <span class="st">"explanation"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 8 x 6</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 8 × 6</span></span></span>
 <span><span class="co">#&gt;   leaderboard_rank attack_family     attack_name      status p_value explanation</span></span>
 <span><span class="co">#&gt;              <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>                1 measurement_error Binary label fl~ killed  0.055<span style="text-decoration: underline;">9</span> 50% kill r~</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>                2 row_deletion      Influential row~ killed  0.069<span style="text-decoration: underline;">4</span> remove 1 r~</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>                3 missingness       Median imputati~ killed  0.109  Median imp~</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span>                4 missingness       Mean imputation  killed  0.097<span style="text-decoration: underline;">2</span> Mean imput~</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span>                5 missingness       Mode/explicit-m~ killed  0.097<span style="text-decoration: underline;">2</span> Mode/expli~</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span>                6 measurement_error Outcome noise    killed  0.054<span style="text-decoration: underline;">7</span> 50% kill r~</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">7</span>                7 missingness       Missingness-ind~ survi~  0.036<span style="text-decoration: underline;">7</span> Missingnes~</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">8</span>                8 measurement_error Predictor noise~ survi~  0.040<span style="text-decoration: underline;">5</span> no 50% kil~</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>                1 row_deletion      Influential row… killed  0.069<span style="text-decoration: underline;">4</span> remove 1 r…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>                2 missingness       Median imputati… killed  0.109  Median imp…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>                3 missingness       Mean imputation  killed  0.097<span style="text-decoration: underline;">2</span> Mean imput…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span>                4 missingness       Mode/explicit-m… killed  0.097<span style="text-decoration: underline;">2</span> Mode/expli…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span>                5 measurement_error Binary label fl… killed  0.055<span style="text-decoration: underline;">9</span> 50% kill r…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span>                6 measurement_error Outcome noise    killed  0.054<span style="text-decoration: underline;">7</span> 50% kill r…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">7</span>                7 missingness       Missingness-ind… survi…  0.036<span style="text-decoration: underline;">7</span> Missingnes…</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">8</span>                8 measurement_error Predictor noise… survi…  0.040<span style="text-decoration: underline;">5</span> no 50% kil…</span></span></code></pre></div>
 <p>A killed claim is fragile under that attack. It does not prove that
 the original claim is false, and it does not say the perturbed analysis
 is preferable.</p>
-<p>Reports are static HTML files and can be written to temporary paths
-in scripted workflows.</p>
+<p>Reports are standalone HTML files with controls for selecting stored
+evidence. The controls do not refit models. Reports can be written to
+temporary paths in scripted workflows, or exported as Quarto documents
+and CSV tables.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">report_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/report.html">report</a></span><span class="op">(</span><span class="va">res</span>, file <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".html"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">basename</a></span><span class="op">(</span><span class="va">report_file</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "fileeefc7aec2487.html"</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] "file27c019e61b1b.html"</span></span></code></pre></div>
   </main>
 </div>
 

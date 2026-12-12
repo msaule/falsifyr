@@ -5,7 +5,7 @@ Creates a standalone static HTML report for a `falsifyr_attack` object.
 ## Usage
 
 ``` r
-report(result, file = "falsifyr_report.html")
+report(result, file, format = NULL)
 ```
 
 ## Arguments
@@ -13,11 +13,17 @@ report(result, file = "falsifyr_report.html")
 - result:
 
   A `falsifyr_attack` object returned by
-  [`attack()`](https://msaule.github.io/falsifyr/reference/attack.md).
+  [`attack()`](https://msaule.dev/falsifyr/reference/attack.md).
 
 - file:
 
-  Output HTML file path.
+  Output HTML file path. This argument is required; `report()` never
+  writes to the working directory by default.
+
+- format:
+
+  Output format. By default `.qmd` selects Quarto and `.csv` selects a
+  plain attack table; other extensions select standalone HTML.
 
 ## Value
 

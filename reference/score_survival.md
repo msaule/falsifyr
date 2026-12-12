@@ -17,7 +17,8 @@ score_survival(attacks, smallest_kill = NULL)
 
 - smallest_kill:
 
-  Optional row-like object describing the smallest kill.
+  Retained for compatibility. Scoring uses the worst recorded kill
+  severity, independently of reporting priority.
 
 ## Value
 

@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">falsifyr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,6 +63,12 @@
 <p>The survival score is a communication device, not a formal
 probability that a claim is true. It summarizes how easily the named
 claim died under the attacks that were run.</p>
+<p>Scoring penalizes killed attack families and the worst recorded kill
+severity, rather than counting every killed variant. Repeating the same
+variant or changing reporting priority does not change the score. Read
+the score together with <code>result$coverage</code>: unavailable
+attacks and unfinished searches are not evidence of resilience. Runs
+with no completed evidence receive no score.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/msaule/falsifyr" class="external-link">falsifyr</a></span><span class="op">)</span></span>
 <span></span>
@@ -110,8 +116,9 @@ claim.</li>
 <code>COLLAPSES</code>: the claim dies under multiple or very small
 perturbations.</li>
 <li>
-<code>UNTESTED</code>: the object supports claim extraction, but not
-enough retained data are available for perturbation attacks.</li>
+<code>UNTESTED</code>: no requested attack produced completed
+evidence. This includes limited model objects, unavailable methods, and
+runs stopped before evidence could be obtained.</li>
 </ul>
 <p>The safest interpretation is always attack-specific: a row-deletion
 kill, missing-data kill, or measurement-error kill tells you which

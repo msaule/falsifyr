@@ -11,8 +11,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Adversarial Robustness Attacks for Statistical Claims">
-<meta name="description" content="Attacks fitted R model claims by searching for small plausible perturbations that make a target result disappear. The package focuses on claim-level fragility, smallest-kill reporting, and reproducible caveated robustness checks for ordinary fitted model objects.">
-<meta property="og:description" content="Attacks fitted R model claims by searching for small plausible perturbations that make a target result disappear. The package focuses on claim-level fragility, smallest-kill reporting, and reproducible caveated robustness checks for ordinary fitted model objects.">
+<meta name="description" content="Attacks fitted R model claims by searching for small plausible perturbations that make a target result disappear. The package focuses on claim-level fragility, smallest-kill reporting, and reproducible caveated robustness checks for ordinary fitted model objects. The methods draw on the fragility-index concept of Walsh et al. (2014) &lt;doi:10.1016/j.jclinepi.2013.10.019&gt;, multiverse analysis of Steegen et al. (2016) &lt;doi:10.1177/1745691616658637&gt;, specification-curve analysis of Simonsohn et al. (2020) &lt;doi:10.1038/s41562-020-0912-z&gt;, and robust covariance estimation of Zeileis (2004) &lt;doi:10.18637/jss.v011.i10&gt;.">
+<meta property="og:description" content="Attacks fitted R model claims by searching for small plausible perturbations that make a target result disappear. The package focuses on claim-level fragility, smallest-kill reporting, and reproducible caveated robustness checks for ordinary fitted model objects. The methods draw on the fragility-index concept of Walsh et al. (2014) &lt;doi:10.1016/j.jclinepi.2013.10.019&gt;, multiverse analysis of Steegen et al. (2016) &lt;doi:10.1177/1745691616658637&gt;, specification-curve analysis of Simonsohn et al. (2020) &lt;doi:10.1038/s41562-020-0912-z&gt;, and robust covariance estimation of Zeileis (2004) &lt;doi:10.18637/jss.v011.i10&gt;.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="index.html">falsifyr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,7 +63,7 @@
 <span><span class="va">result</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/smallest_kill.html">smallest_kill</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre></div>
-<p>The headline is the smallest kill, not a generic model-diagnostics dashboard. A killed claim is fragile under the named attack; it is not proof that the claim is false or that the perturbed analysis is preferable.</p>
+<p>The headline is the smallest kill found within a stated search, alongside its coverage and limits. A minimum is certified only within an exhaustively evaluated finite search space. A killed claim is fragile under the named attack; it is not proof that the claim is false or that the perturbed analysis is preferable.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -74,7 +74,7 @@
 <div class="section level2">
 <h2 id="attack-engine">Attack engine<a class="anchor" aria-label="anchor" href="#attack-engine"></a>
 </h2>
-<p>The 1.0 engine searches across:</p>
+<p>The engine searches across:</p>
 <ul>
 <li>influence-ranked, greedy, beam, and grouped row deletion;</li>
 <li>bootstrap uncertainty and optional HC0-HC3 robust standard errors;</li>
@@ -145,14 +145,91 @@
 </table>
 <p>For <code>lmerMod</code> objects, coefficient p-values use an explicitly labeled Wald normal approximation when the fitted model does not provide p-values.</p>
 <p>When <code>broom</code> is installed, <code>broom::tidy(result)</code> returns the attack leaderboard and <code>broom::glance(result)</code> returns a one-row claim and verdict summary.</p>
+<p><code><a href="https://lrberge.github.io/fixest/reference/feols.html" class="external-link">fixest::feols()</a></code> and <code><a href="https://lrberge.github.io/fixest/reference/feglm.html" class="external-link">fixest::feglm()</a></code> coefficient claims are also supported; refits preserve fixed effects, weights and estimation settings through the model’s update method. Supply the original data, including clustering and weight columns. Instrumental-variable models are explicitly unsupported.</p>
+</div>
+<div class="section level2">
+<h2 id="plausible-attacks-and-search-limits">Plausible attacks and search limits<a class="anchor" aria-label="anchor" href="#plausible-attacks-and-search-limits"></a>
+</h2>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/attack.html">attack</a></span><span class="op">(</span></span>
+<span>  <span class="va">fit</span>, <span class="st">"treatment"</span>, data <span class="op">=</span> <span class="va">fragile_trial</span>, attacks <span class="op">=</span> <span class="st">"row_deletion"</span>,</span>
+<span>  constraints <span class="op">=</span> <span class="fu"><a href="reference/attack_constraints.html">attack_constraints</a></span><span class="op">(</span>protect <span class="op">=</span> <span class="st">"age"</span>, max_delete <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span>,</span>
+<span>  control <span class="op">=</span> <span class="fu"><a href="reference/attack_control.html">attack_control</a></span><span class="op">(</span>exact <span class="op">=</span> <span class="fl">1000</span>, max_refits <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">result</span><span class="op">$</span><span class="va">coverage</span></span>
+<span><span class="va">result</span><span class="op">$</span><span class="va">family_summary</span></span></code></pre></div>
+<p><code>protect_rows</code> uses original row names. <code>unit</code> requires deletion of complete units, and <code>strata</code>/<code>min_n</code> protect minimum sample sizes. <code>max_noise</code> bounds the SD multiplier in Gaussian-noise attacks. Exact search is deliberately bounded: when its candidate limit is reached it reports what was searched, without silently claiming a global minimum. <code>family_order</code> explicitly selects reporting priorities; row fractions, noise levels and inference methods have different units and are not directly comparable.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">checkpoint</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".rds"</span><span class="op">)</span></span>
+<span><span class="va">partial</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/attack.html">attack</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"treatment"</span>, attacks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"row_deletion"</span>, <span class="st">"covariate_drop"</span><span class="op">)</span>,</span>
+<span>  control <span class="op">=</span> <span class="fu"><a href="reference/attack_control.html">attack_control</a></span><span class="op">(</span>max_refits <span class="op">=</span> <span class="fl">1</span>, checkpoint <span class="op">=</span> <span class="va">checkpoint</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">finished</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/resume_attack.html">resume_attack</a></span><span class="op">(</span><span class="va">checkpoint</span>, max_refits <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span></code></pre></div>
+<p>Budgets are checked between perturbation refits; an in-progress model fit is not interrupted. Completed families are reused on resume. An unfinished family restarts deterministically from its seed. Checkpoints contain source data.</p>
+</div>
+<div class="section level2">
+<h2 id="meaningful-effects-and-optional-methods">Meaningful effects and optional methods<a class="anchor" aria-label="anchor" href="#meaningful-effects-and-optional-methods"></a>
+</h2>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">contrast</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/comparison_claim.html">contrast_claim</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>treatment <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, term <span class="op">=</span> <span class="st">"treatment"</span><span class="op">)</span></span>
+<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/attack.html">attack</a></span><span class="op">(</span><span class="va">fit</span>, claim <span class="op">=</span> <span class="va">contrast</span>, data <span class="op">=</span> <span class="va">fragile_trial</span>,</span>
+<span>  kill_rule <span class="op">=</span> <span class="st">"effect_below_threshold"</span>, effect_threshold <span class="op">=</span> <span class="fl">0.2</span>,</span>
+<span>  attacks <span class="op">=</span> <span class="st">"row_deletion"</span>, intensity <span class="op">=</span> <span class="st">"fast"</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="reference/comparison_claim.html">comparison_claim()</a></code> uses optional <code>marginaleffects</code> to attack average response comparisons, including risk differences for binary outcomes. <code><a href="reference/claim_spec.html">claim_spec()</a></code> accepts a callback for other scalar estimands. Standardization data remain fixed across perturbations. Choosing an estimand does not establish causal identification.</p>
+<p>Additional families are explicitly requested through <code>attacks</code>:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Family</th>
+<th>Method and scope</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code>cluster_inference</code></td>
+<td>Cluster HC1, optional CR2/Satterthwaite and wild cluster bootstrap; supply <code>cluster</code> or <code>design$group</code>.</td>
+</tr>
+<tr>
+<td><code>confounding</code></td>
+<td>Optional <code>sensemakr</code> sensitivity for unweighted OLS coefficients; set <code>benchmarks</code> and <code>confounding_grid</code> in <code><a href="reference/attack_control.html">attack_control()</a></code>.</td>
+</tr>
+<tr>
+<td><code>mnar</code></td>
+<td>Optional <code>mice</code> NARFCS sensitivity for incomplete numeric OLS outcomes; set <code>mnar_deltas</code> in outcome units. Estimates and uncertainty are pooled.</td>
+</tr>
+<tr>
+<td><code>combined</code></td>
+<td>Bounded deletion plus continuous-outcome noise. Both component costs remain visible.</td>
+</tr>
+</tbody>
+</table>
+<p>Use <code>attack_design(group = "patient")</code> for complete-group holdouts and group bootstrap, or <code>attack_design(time = "date", block_size = 7)</code> for chronological holdouts and non-overlapping time-block bootstrap. With both settings, bootstrap resamples whole groups; the split family evaluates both holdout designs. Placebo permutation under dependence needs a user-defined exchangeability rule and is explicitly unavailable without an appropriate extension.</p>
+<p><code>fwildclusterboot</code> is an optional enhancement, distributed through its <a href="https://s3alfisc.r-universe.dev" class="external-link">maintainer’s R-universe</a>. It is not required to install or use falsifyr. Unsupported methods and missing optional packages are reported in the attack output.</p>
+</div>
+<div class="section level2">
+<h2 id="pipelines-extensions-and-replay">Pipelines, extensions and replay<a class="anchor" aria-label="anchor" href="#pipelines-extensions-and-replay"></a>
+</h2>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/attack_pipeline.html">attack_pipeline</a></span><span class="op">(</span></span>
+<span>  <span class="va">fragile_trial</span>,</span>
+<span>  fit <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">score</span> <span class="op">~</span> <span class="va">treatment</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">baseline_score</span>, <span class="va">data</span><span class="op">)</span>,</span>
+<span>  variants <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>exclusion <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="va">data</span><span class="op">[</span><span class="op">-</span><span class="fl">43</span>, <span class="op">]</span><span class="op">)</span>,</span>
+<span>  costs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>exclusion <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, term <span class="op">=</span> <span class="st">"treatment"</span>,</span>
+<span>  attacks <span class="op">=</span> <span class="st">"preprocessing"</span>, intensity <span class="op">=</span> <span class="st">"fast"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/replay_attack.html">replay_attack</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="reference/attack_extension.html">attack_extension()</a></code> accepts user-defined perturbations. Its callback receives a <code>refit</code> function so the same constraints and budgets apply. See its help page for the small candidate-result contract. A runnable <code>targets</code> example is in <code>inst/examples/targets.R</code>; <code>targets</code> is not a package dependency.</p>
+<p><code>export_bundle(result, directory)</code> writes an executable local bundle containing the original and perturbed data, model, evidence, source fingerprint and session information. Optional <code>lockfile = TRUE</code> uses <code>renv</code> for loaded dependencies; retain the exact falsifyr source or Git revision separately. The replay script checks the falsifyr version. Store a bundle with the same access controls as the source data. Lockfile export also needs installed transitive build dependencies; it reports missing dependencies before writing the bundle. A saved refit replays the exact changed data; aggregate and inference-only results rerun and verify their deterministic family. <code>compare_attacks(before, after)</code> reports protocol differences before comparing versions of an analysis.</p>
 </div>
 <div class="section level2">
 <h2 id="reports-and-addin">Reports and addin<a class="anchor" aria-label="anchor" href="#reports-and-addin"></a>
 </h2>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/attack_leaderboard.html">attack_leaderboard</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/report.html">report</a></span><span class="op">(</span><span class="va">result</span>, file <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".html"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>The standalone HTML report contains the claim card, score, smallest kill, ranked attacks, family details, fragility curves, limitations, and a reproducibility appendix. In RStudio, <strong>Addins -&gt; Attack This Claim</strong> provides model, term, intensity, alpha, and attack-family controls and opens the report in the Viewer.</p>
+<p>The report’s explorer selects stored evidence without fitting new models. <code>report(result, "attack.qmd")</code> exports an HTML-oriented Quarto document; <code>report(result, "attacks.csv")</code> exports a plain table. Reports include coverage, natural distance units and an explanation of approximate search limits.</p>
 </div>
 <div class="section level2">
 <h2 id="validation">Validation<a class="anchor" aria-label="anchor" href="#validation"></a>
@@ -169,6 +246,7 @@
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
 <ul class="list-unstyled">
+<li><a href="https://cloud.r-project.org/package=falsifyr" class="external-link">View on CRAN</a></li>
 <li><a href="https://github.com/msaule/falsifyr/" class="external-link">Browse source code</a></li>
 <li><a href="https://github.com/msaule/falsifyr/issues" class="external-link">Report a bug</a></li>
 </ul>

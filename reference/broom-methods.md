@@ -6,6 +6,14 @@ row-per-attack leaderboard from
 one-row claim summary from
 [`broom::glance()`](https://generics.r-lib.org/reference/glance.html).
 
+## Usage
+
+``` r
+tidy.falsifyr_attack(x, ...)
+
+glance.falsifyr_attack(x, ...)
+```
+
 ## Arguments
 
 - x:

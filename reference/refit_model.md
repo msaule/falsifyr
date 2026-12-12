@@ -17,6 +17,9 @@ refit_model(model, data, formula = NULL, ...)
 # S3 method for class 'glm'
 refit_model(model, data, formula = NULL, ...)
 
+# S3 method for class 'fixest'
+refit_model(model, data, formula = NULL, ...)
+
 # S3 method for class 'aov'
 refit_model(model, data, formula = NULL, ...)
 
@@ -179,8 +182,7 @@ refit_model(fit, data = fragile_trial)
 #>     -0.997379717276235, 0.97589063842626, -0.169423180700716, 
 #>     0.72219177943747, -0.844418606912503, 1.27729368500115, -1.34311054918022, 
 #>     0.765340668860696, 0.464202569980373, 0.267993278040529, 
-#>     0.667522687135242)), class = "data.frame", row.names = c(NA, 
-#> -80L)))
+#>     0.667522687135242)), row.names = c(NA, -80L), class = "data.frame"))
 #> 
 #> Coefficients:
 #> (Intercept)    treatment          age  

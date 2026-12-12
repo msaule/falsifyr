@@ -14,7 +14,7 @@ attack_leaderboard(result)
 - result:
 
   A `falsifyr_attack` object returned by
-  [`attack()`](https://msaule.github.io/falsifyr/reference/attack.md).
+  [`attack()`](https://msaule.dev/falsifyr/reference/attack.md).
 
 ## Value
 
@@ -26,10 +26,11 @@ A tibble of ranked attack results.
 fit <- lm(score ~ treatment + age + baseline_score, data = fragile_trial)
 result <- attack(fit, term = "treatment", attacks = "row_deletion", intensity = "fast")
 attack_leaderboard(result)
-#> # A tibble: 1 x 14
-#>   attack_id     attack_family attack_name status killed estimate p_value delta_p
-#>   <chr>         <chr>         <chr>       <chr>  <lgl>     <dbl>   <dbl>   <dbl>
-#> 1 row_deletion~ row_deletion  Influentia~ killed TRUE      0.355  0.0694  0.0280
-#> # i 6 more variables: delta_estimate <dbl>, kill_distance <dbl>,
-#> #   severity <dbl>, explanation <chr>, payload <list>, leaderboard_rank <int>
+#> # A tibble: 1 × 18
+#>   attack_id    attack_family attack_name status killed estimate p_value conf_low
+#>   <chr>        <chr>         <chr>       <chr>  <lgl>     <dbl>   <dbl>    <dbl>
+#> 1 row_deletio… row_deletion  Influentia… killed TRUE      0.355  0.0694  -0.0290
+#> # ℹ 10 more variables: conf_high <dbl>, delta_p <dbl>, delta_estimate <dbl>,
+#> #   kill_distance <dbl>, severity <dbl>, explanation <chr>, payload <list>,
+#> #   leaderboard_rank <int>, family_priority <int>, distance_unit <chr>
 ```

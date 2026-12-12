@@ -20,7 +20,7 @@ is_killed(
 - claim:
 
   A claim list, typically produced by
-  [`extract_claim()`](https://msaule.github.io/falsifyr/reference/extract_claim.md).
+  [`extract_claim()`](https://msaule.dev/falsifyr/reference/extract_claim.md).
 
 - original_claim:
 

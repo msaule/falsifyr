@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">falsifyr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,6 +69,69 @@
 
         </dt>
         <dd>Write an HTML attack report</dd>
+
+        <dt>
+
+          <code><a href="attack_constraints.html">attack_constraints()</a></code>
+
+        </dt>
+        <dd>Bound the perturbations an attack may use</dd>
+
+        <dt>
+
+          <code><a href="attack_design.html">attack_design()</a></code>
+
+        </dt>
+        <dd>Describe dependence in the observations</dd>
+
+        <dt>
+
+          <code><a href="attack_control.html">attack_control()</a></code>
+
+        </dt>
+        <dd>Configure search budgets and optional attack families</dd>
+
+        <dt>
+
+          <code><a href="resume_attack.html">resume_attack()</a></code>
+
+        </dt>
+        <dd>Resume a checkpointed attack</dd>
+
+        <dt>
+
+          <code><a href="attack_pipeline.html">attack_pipeline()</a></code>
+
+        </dt>
+        <dd>Attack a user-supplied analysis pipeline</dd>
+
+        <dt>
+
+          <code><a href="attack_extension.html">attack_extension()</a></code>
+
+        </dt>
+        <dd>Define a custom perturbation family</dd>
+
+        <dt>
+
+          <code><a href="replay_attack.html">replay_attack()</a></code>
+
+        </dt>
+        <dd>Reproduce an individual attack</dd>
+
+        <dt>
+
+          <code><a href="export_bundle.html">export_bundle()</a></code>
+
+        </dt>
+        <dd>Export a local, executable reproduction bundle</dd>
+
+        <dt>
+
+          <code><a href="compare_attacks.html">compare_attacks()</a></code>
+
+        </dt>
+        <dd>Compare robustness across analysis versions</dd>
       </dl></div><div class="section level2">
       <h2 id="claim-and-model-infrastructure">Claim and model infrastructure<a class="anchor" aria-label="anchor" href="#claim-and-model-infrastructure"></a></h2>
 
@@ -109,7 +172,21 @@
 
         <dt>
 
-          <code><a href="broom-methods.html">broom-methods</a></code>
+          <code><a href="claim_spec.html">claim_spec()</a></code>
+
+        </dt>
+        <dd>Define a quantity of interest to attack</dd>
+
+        <dt>
+
+          <code><a href="comparison_claim.html">comparison_claim()</a></code> <code><a href="comparison_claim.html">contrast_claim()</a></code>
+
+        </dt>
+        <dd>Define an average comparison or a coefficient contrast</dd>
+
+        <dt>
+
+          <code><a href="broom-methods.html">tidy.falsifyr_attack()</a></code> <code><a href="broom-methods.html">glance.falsifyr_attack()</a></code>
 
         </dt>
         <dd>Convert an attack result to a tidy leaderboard</dd>

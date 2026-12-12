@@ -9,7 +9,7 @@ attack killed the claim in the run."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">falsifyr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,6 +85,12 @@ attack killed the claim in the run.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $p_value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.06939223</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $conf_low</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -0.02896458</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $conf_high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.7395648</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $delta_p</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.02798691</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -105,6 +111,9 @@ attack killed the claim in the run.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $payload[[1]]$rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 43</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $payload[[1]]$row_ids</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "43"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $payload[[1]]$rows_removed</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -112,14 +121,107 @@ attack killed the claim in the run.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "ranked"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $payload[[1]]$curve</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   k rows_removed rows  estimate    p_value killed   progress</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1            1   43 0.3553001 0.06939223   TRUE 0.06939223</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   k rows_removed rows  estimate    p_value    conf_low conf_high killed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1            1   43 0.3553001 0.06939223 -0.02896458 0.7395648   TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     progress</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.06939223</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $payload[[1]]$recipe</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $payload[[1]]$recipe$data</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          score treatment age baseline_score</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   1.15704353         0  41    0.995984590</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  -0.72164748         0  52   -1.695764903</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   0.21919786         0  66   -0.533372143</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   0.04238842         0  39   -1.372269451</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  -1.48821347         0  49   -2.207919779</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   0.66697793         0  51    1.822122519</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7   1.83379406         0  57   -0.653393411</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  -1.22252577         0  48   -0.284681219</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  -0.40300680         0  70   -0.386949604</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10  1.40683756         0  49    0.386694975</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11  2.07667228         0  54    1.600390852</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12  1.98640892         0  60    1.681154956</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 -0.02997890         0  46   -1.183606388</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14  0.03160277         0  40   -1.358457254</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 -0.67920336         0  68   -1.512670795</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16 -0.78303509         0  27   -1.253104899</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17  1.27486971         0  59    1.959357077</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18 -0.19755649         0  50    0.007645872</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19  0.83669407         0  60   -0.842615198</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20 -0.94871643         0  54   -0.601160105</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21  0.42070398         0  71    1.074459406</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22 -0.44917796         0  38    0.260597835</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23  0.81271608         0  66   -0.314271980</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24 -0.48591224         0  70   -0.749630095</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25  0.52011911         0  50   -0.862198330</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26  2.05407484         0  25    2.048040303</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27  0.99188546         0  55    0.939920078</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28  1.73025908         0  44    2.008687116</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29 -0.10020043         0  58   -0.421373572</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30  0.74985600         0  53   -0.350834423</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31 -0.84641069         0  57   -1.027380598</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32  0.35968803         0  53   -0.250519127</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33 -0.18665277         0  61    0.471859466</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34  0.88178475         0  47    1.358939821</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 35  1.48954812         0  42    0.564168603</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 36  1.17061689         0  44    0.455980090</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 37  0.55185951         0  33    1.230953663</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 38  0.33482161         0  41    1.147136848</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 39 -0.15461266         0  44    0.106598041</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 40 -0.43230676         0  48   -0.783316657</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 41  3.04202764         1  46    1.241199827</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 42  1.39782214         1  30    0.138858419</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 44  2.46024407         1  69   -0.430640975</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 51  1.50009653         1  42    0.689804173</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 52  0.46559679         1  71    0.330963177</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 53  2.17913515         1  44    0.871067709</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 54 -1.35295782         1  63   -2.016245582</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 55  1.04967522         1  40    1.212579104</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 56  1.17882041         1  30    1.200494699</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 57  1.84551134         1  47    1.032068326</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 58 -0.04947623         1  59    0.786410256</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 59  0.70481225         1  61    2.110073514</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 60  1.27252200         1  67   -1.453809847</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 61  0.35621292         1  32   -0.583103848</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 62  1.42101514         1  70    0.409723983</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 63 -0.52803809         1  43   -0.806981635</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 64  2.00138643         1  52    0.085550441</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 65  0.93863942         1  55    0.746243169</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 66  0.47780715         1  42   -0.653673061</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 67  0.52830862         1  30    0.657105983</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 68  1.36807288         1  45    0.549909235</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 69 -0.13331062         1  51   -0.806729358</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 70  1.65486805         1  41   -0.997379717</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 71  2.02897712         1  41    0.975890638</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 72 -1.01198173         1  53   -0.169423181</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 73  0.35049448         1  49    0.722191779</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 74  0.13755083         1  54   -0.844418607</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 75 -0.22646166         1  49    1.277293685</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 76 -0.98449235         1  41   -1.343110549</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 77  0.54640644         1  63    0.765340669</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 78  1.15092695         1  58    0.464202570</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 79  0.80253989         1  61    0.267993278</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 80  0.21950537         1  36    0.667522687</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $payload[[1]]$recipe$formula</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> score ~ treatment + age + baseline_score</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x00000195b554d270&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $leaderboard_rank</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $family_priority</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $distance_unit</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "fraction of rows"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"coverage")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   attack_family attempted successful failed rejected complete</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  row_deletion         1          1      0        0     TRUE</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -13,7 +13,7 @@ model frames, evaluated weights and offsets are preserved where possible."></hea
 
     <a class="navbar-brand me-2" href="../index.html">falsifyr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,6 +55,9 @@ model frames, evaluated weights and offsets are preserved where possible.</p>
 <span><span class="fu">refit_model</span><span class="op">(</span><span class="va">model</span>, <span class="va">data</span>, formula <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'glm'</span></span>
+<span><span class="fu">refit_model</span><span class="op">(</span><span class="va">model</span>, <span class="va">data</span>, formula <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'fixest'</span></span>
 <span><span class="fu">refit_model</span><span class="op">(</span><span class="va">model</span>, <span class="va">data</span>, formula <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'aov'</span></span>
@@ -221,8 +224,7 @@ model frames, evaluated weights and offsets are preserved where possible.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     -0.997379717276235, 0.97589063842626, -0.169423180700716, </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     0.72219177943747, -0.844418606912503, 1.27729368500115, -1.34311054918022, </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     0.765340668860696, 0.464202569980373, 0.267993278040529, </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     0.667522687135242)), class = "data.frame", row.names = c(NA, </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> -80L)))</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     0.667522687135242)), row.names = c(NA, -80L), class = "data.frame"))</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)    treatment          age  </span>

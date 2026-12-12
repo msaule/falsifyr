@@ -29,3 +29,13 @@ A data frame with 120 rows and 4 variables:
 - baseline_score:
 
   Baseline continuous score.
+
+## Source
+
+Simulated data created for the `falsifyr` package.
+
+## Value
+
+A data frame with one row per simulated participant. The columns contain
+the outcome, treatment assignment, age, and baseline score used to
+demonstrate a strong claim that survives the package's basic attacks.

@@ -23,7 +23,12 @@ attack(
   effect_threshold = NULL,
   seed = 1,
   parallel = FALSE,
-  verbose = TRUE
+  verbose = TRUE,
+  claim = NULL,
+  constraints = attack_constraints(),
+  design = attack_design(),
+  control = attack_control(),
+  extensions = list()
 )
 ```
 
@@ -106,6 +111,33 @@ attack(
   Logical; if `TRUE`, prints progress messages for expensive `"insane"`
   attack runs.
 
+- claim:
+
+  Optional
+  [`claim_spec()`](https://msaule.dev/falsifyr/reference/claim_spec.md)
+  describing an estimand or contrast.
+
+- constraints:
+
+  Plausible perturbations, from
+  [`attack_constraints()`](https://msaule.dev/falsifyr/reference/attack_constraints.md).
+
+- design:
+
+  Dependence structure, from
+  [`attack_design()`](https://msaule.dev/falsifyr/reference/attack_design.md).
+
+- control:
+
+  Search settings, from
+  [`attack_control()`](https://msaule.dev/falsifyr/reference/attack_control.md).
+
+- extensions:
+
+  List of
+  [`attack_extension()`](https://msaule.dev/falsifyr/reference/attack_extension.md)
+  objects.
+
 ## Value
 
 A `falsifyr_attack` object with the extracted claim, attack leaderboard,
@@ -118,13 +150,13 @@ fit <- lm(score ~ treatment + age + baseline_score, data = fragile_trial)
 result <- attack(fit, term = "treatment", attacks = "row_deletion", intensity = "fast")
 result
 #> 
-#> -- FALSIFYR ATTACK -------------------------------------------------------------
+#> ── FALSIFYR ATTACK ─────────────────────────────────────────────────────────────
 #> Claim
 #> treatment -> score
 #> formula: score ~ treatment + age + baseline_score
 #> estimate: 0.443
 #> p-value: 0.041
-#> confidence interval: [0.0251, 0.861]
+#> confidence interval: [0.0177, 0.868]
 #> 
 #> Verdict
 #> MIXED | survival score: 47/100

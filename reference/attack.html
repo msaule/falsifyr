@@ -11,7 +11,7 @@ the smallest perturbation that kills it, and an overall survival score."></head>
 
     <a class="navbar-brand me-2" href="../index.html">falsifyr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,12 @@ the smallest perturbation that kills it, and an overall survival score.</p>
 <span>  effect_threshold <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  claim <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  constraints <span class="op">=</span> <span class="fu"><a href="attack_constraints.html">attack_constraints</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  design <span class="op">=</span> <span class="fu"><a href="attack_design.html">attack_design</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  control <span class="op">=</span> <span class="fu"><a href="attack_control.html">attack_control</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  extensions <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -145,6 +150,26 @@ most two local workers.</p></dd>
 <dd><p>Logical; if <code>TRUE</code>, prints progress messages for expensive
 <code>"insane"</code> attack runs.</p></dd>
 
+
+<dt id="arg-claim">claim<a class="anchor" aria-label="anchor" href="#arg-claim"></a></dt>
+<dd><p>Optional <code><a href="claim_spec.html">claim_spec()</a></code> describing an estimand or contrast.</p></dd>
+
+
+<dt id="arg-constraints">constraints<a class="anchor" aria-label="anchor" href="#arg-constraints"></a></dt>
+<dd><p>Plausible perturbations, from <code><a href="attack_constraints.html">attack_constraints()</a></code>.</p></dd>
+
+
+<dt id="arg-design">design<a class="anchor" aria-label="anchor" href="#arg-design"></a></dt>
+<dd><p>Dependence structure, from <code><a href="attack_design.html">attack_design()</a></code>.</p></dd>
+
+
+<dt id="arg-control">control<a class="anchor" aria-label="anchor" href="#arg-control"></a></dt>
+<dd><p>Search settings, from <code><a href="attack_control.html">attack_control()</a></code>.</p></dd>
+
+
+<dt id="arg-extensions">extensions<a class="anchor" aria-label="anchor" href="#arg-extensions"></a></dt>
+<dd><p>List of <code><a href="attack_extension.html">attack_extension()</a></code> objects.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -159,13 +184,13 @@ warnings.</p>
 <span class="r-in"><span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu">attack</span><span class="op">(</span><span class="va">fit</span>, term <span class="op">=</span> <span class="st">"treatment"</span>, attacks <span class="op">=</span> <span class="st">"row_deletion"</span>, intensity <span class="op">=</span> <span class="st">"fast"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">result</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">--</span> <span style="font-weight: bold;">FALSIFYR ATTACK</span> <span style="color: #00BBBB;">-------------------------------------------------------------</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">FALSIFYR ATTACK</span> <span style="color: #00BBBB;">─────────────────────────────────────────────────────────────</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Claim</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> treatment -&gt; score</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> formula: score ~ treatment + age + baseline_score</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> estimate: 0.443</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> p-value: 0.041</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> confidence interval: [0.0251, 0.861]</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> confidence interval: [0.0177, 0.868]</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Verdict</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> MIXED | survival score: 47/100</span>

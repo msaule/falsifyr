@@ -10,7 +10,7 @@ Useful links:
 
 - <https://github.com/msaule/falsifyr>
 
-- <https://msaule.github.io/falsifyr/>
+- <https://msaule.dev/falsifyr/>
 
 - Report bugs at <https://github.com/msaule/falsifyr/issues>
 

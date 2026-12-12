@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">falsifyr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,21 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="1.0.0" id="falsifyr-100">falsifyr 1.0.0<a class="anchor" aria-label="anchor" href="#falsifyr-100"></a></h2>
+<h2 class="pkg-version" data-toc-text="1.1.0" id="falsifyr-110">falsifyr 1.1.0<a class="anchor" aria-label="anchor" href="#falsifyr-110"></a></h2>
+<ul><li>Added explicit perturbation constraints, protected terms and observations, whole-unit deletion, stratum-size limits and bounded noise.</li>
+<li>Added finite exhaustive deletion searches with scoped minimum certificates, refit coverage, failed/rejected counts and explicit family-priority ranking.</li>
+<li>Changed survival scoring to penalize killed families rather than the number of attack variants. Untested runs have no score. Scores remain heuristic.</li>
+<li>Added fixed-reference estimands, average comparisons and coefficient contrasts.</li>
+<li>Added fixest refits, clustered inference, small-sample CR2 tests, optional wild cluster bootstrap, group bootstrap and chronological/group holdouts.</li>
+<li>Added optional benchmarked OLS confounding sensitivity and pooled MNAR outcome-shift analyses. Unsupported estimators are reported explicitly.</li>
+<li>Added bounded deletion/noise combinations, raw-data preprocessing variants, and validated user-defined perturbation families.</li>
+<li>Added per-invocation refit/time budgets, family checkpoints and resume.</li>
+<li>Added executable local replay bundles, source-data fingerprints and compatibility-aware comparisons of analysis versions.</li>
+<li>Added cached report exploration, stored estimate paths with intervals, CSV output, Quarto output and a targets pipeline example.</li>
+<li>Corrected uncertainty intervals in robust-SE attacks and the denominator of stochastic kill rates when some refits fail. Restored caller random state.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.0.0" id="falsifyr-100">falsifyr 1.0.0<a class="anchor" aria-label="anchor" href="#falsifyr-100"></a></h2><p class="text-muted">CRAN release: 2026-08-07</p>
 <div class="section level3">
 <h3 id="first-cran-release-1-0-0">First CRAN release<a class="anchor" aria-label="anchor" href="#first-cran-release-1-0-0"></a></h3>
 <ul><li>Added the claim-first <code>attack(model, term)</code> engine and ranked smallest-kill output.</li>

@@ -87,6 +87,17 @@ extract_claim(
   effect_threshold = NULL,
   ...
 )
+
+# S3 method for class 'fixest'
+extract_claim(
+  model,
+  term = NULL,
+  alpha = 0.05,
+  alternative = c("two.sided", "less", "greater"),
+  kill_rule = "p_over_alpha",
+  effect_threshold = NULL,
+  ...
+)
 ```
 
 ## Arguments
