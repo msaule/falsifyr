@@ -65,6 +65,22 @@ test_that("local bundles are executable and cannot overwrite unrelated files", {
   expect_error(replay_attack(result, data = changed), "fingerprint")
 })
 
+test_that("dependency lockfiles do not record a different installed falsifyr build", {
+  skip_if_not_installed("renv")
+  fit <- lm(score ~ treatment + age + baseline_score, fragile_trial)
+  result <- attack(fit, "treatment", attacks = "row_deletion", intensity = "fast")
+  directory <- tempfile()
+  on.exit(unlink(directory, recursive = TRUE))
+  invisible(capture.output(export_bundle(result, directory, lockfile = TRUE)))
+  lock <- renv::lockfile_read(file.path(directory, "renv.lock"))
+  expect_null(lock$Packages$falsifyr)
+  expect_equal(lock$Packages$ggplot2$Version, as.character(packageVersion("ggplot2")))
+  expect_match(
+    paste(readLines(file.path(directory, "replay.R")), collapse = ""),
+    "bundle$runtime$package_version", fixed = TRUE
+  )
+})
+
 test_that("comparison flags changes in claim or attack protocol", {
   fit <- lm(score ~ treatment + age + baseline_score, fragile_trial)
   a <- attack(fit, "treatment", attacks = "row_deletion", intensity = "fast")

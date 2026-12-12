@@ -18,7 +18,7 @@ attack_constraints <- function(protect = character(), max_delete = 1,
   check_names(protect, "protect")
   check_names(protect_rows, "protect_rows")
   check_scalar(max_delete, "max_delete", 0, 1)
-  check_scalar(min_n, "min_n", 1, Inf, integer = TRUE)
+  check_scalar(min_n, "min_n", 1, .Machine$integer.max, integer = TRUE)
   check_scalar(max_noise, "max_noise", 0, Inf)
   structure(
     list(
@@ -37,7 +37,7 @@ attack_constraints <- function(protect = character(), max_delete = 1,
 #' @return A design specification for [attack()].
 #' @export
 attack_design <- function(group = NULL, time = NULL, block_size = 1L) {
-  check_scalar(block_size, "block_size", 1, Inf, integer = TRUE)
+  check_scalar(block_size, "block_size", 1, .Machine$integer.max, integer = TRUE)
   structure(list(
     group = normalize_cluster(group), time = normalize_cluster(time),
     block_size = block_size
@@ -77,10 +77,10 @@ attack_control <- function(max_refits = Inf, max_seconds = Inf, checkpoint = NUL
                            noise_grid = c(0.025, 0.05, 0.1), combined_rows = 2L,
                            bootstrap_reps = 199L, family_order = character()) {
   for (nm in c("max_refits", "max_seconds", "exact")) {
-    check_scalar(get(nm), nm, 0, Inf, integer = nm != "max_seconds")
+    check_scalar(get(nm), nm, 0, if (nm == "exact") .Machine$integer.max else Inf, integer = nm != "max_seconds")
   }
   for (nm in c("imputations", "imputation_iterations", "combined_rows", "bootstrap_reps")) {
-    check_scalar(get(nm), nm, if (nm == "imputations") 2 else 1, Inf, integer = TRUE)
+    check_scalar(get(nm), nm, if (nm == "imputations") 2 else 1, .Machine$integer.max, integer = TRUE)
   }
   check_names(benchmarks, "benchmarks")
   check_names(family_order, "family_order")

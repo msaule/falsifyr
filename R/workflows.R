@@ -126,7 +126,9 @@ replay_attack <- function(result, attack_id = NULL, data = NULL) {
 #' with the same access controls as the source data. No upload takes place.
 #' @param result An [attack()] result.
 #' @param directory New or empty destination directory.
-#' @param lockfile Whether to write a dependency lockfile using optional renv.
+#' @param lockfile Whether to record loaded dependency namespaces using optional
+#'   renv. Retain the falsifyr build separately; the replay script checks its
+#'   version rather than recording a different installed copy.
 #' @return The destination path, invisibly.
 #' @export
 export_bundle <- function(result, directory, lockfile = FALSE) {
@@ -145,6 +147,7 @@ export_bundle <- function(result, directory, lockfile = FALSE) {
     c(
       "# Contains source data. Run in this directory with the recorded dependencies.",
       "library(falsifyr)", "bundle <- readRDS('bundle.rds')",
+      "stopifnot(as.character(packageVersion('falsifyr')) == bundle$runtime$package_version)",
       "answer <- replay_attack(bundle)", "stopifnot(answer$verified)", "print(answer)"
     ),
     file.path(directory, "replay.R")
@@ -159,11 +162,21 @@ export_bundle <- function(result, directory, lockfile = FALSE) {
     row.names = FALSE
   )
   if (lockfile) {
+    namespaces <- setdiff(loadedNamespaces(), c("falsifyr", "base"))
+    libraries <- unique(c(vapply(namespaces, function(name) {
+      dirname(getNamespaceInfo(asNamespace(name), "path"))
+    }, ""), .libPaths()))
     renv::snapshot(
       project = directory, lockfile = file.path(directory, "renv.lock"),
-      type = "all", prompt = FALSE
+      packages = namespaces, library = libraries, prompt = FALSE
     )
   }
+  writeLines(c(
+    paste("Install falsifyr", result$runtime$package_version, "before running replay.R."),
+    "Retain the exact package source or Git revision used for this analysis.",
+    "The optional renv.lock records loaded dependencies, excluding falsifyr itself.",
+    "bundle.rds contains original and perturbed data; store it like the source data."
+  ), file.path(directory, "README.txt"))
   invisible(normalizePath(directory))
 }
 

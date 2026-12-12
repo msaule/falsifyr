@@ -95,7 +95,7 @@ test_that("family priority is explicit rather than comparing unlike distances", 
     control = attack_control(family_order = c("combined", "row_deletion"))
   )
   expect_identical(a$smallest_kill$attack_family, "combined")
-  reversed <- a$attacks[nrow(a$attacks):1, ]
+  reversed <- a$attacks[rev(seq_len(nrow(a$attacks))), ]
   expect_identical(score_survival(reversed), a$survival_score)
   expect_match(a$runtime$ranking, "no common cross-family distance")
   expect_true(all(nzchar(a$attacks$distance_unit)))

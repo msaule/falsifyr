@@ -14,6 +14,9 @@ jobs:
     name: ${{ matrix.config.os }} (R ${{ matrix.config.r }})
     runs-on: ${{ matrix.config.os }}
     timeout-minutes: 40
+    env:
+      _R_CHECK_CRAN_INCOMING_: 'true'
+      _R_CHECK_FORCE_SUGGESTS_: 'true'
 
     strategy:
       fail-fast: false
@@ -43,6 +46,9 @@ jobs:
           install-quarto: false
 
       - uses: r-lib/actions/setup-tinytex@v2
+
+      - name: Install manual URL font
+        run: tlmgr install courier
 
       - name: Install optional wild cluster backend
         if: matrix.config.os == 'ubuntu-latest' && matrix.config.r == 'release'

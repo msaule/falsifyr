@@ -91,6 +91,7 @@ extract_estimand <- function(model, spec, term = NULL, alpha = 0.05,
     stop("Claim callback must return one finite estimate and positive std.error.", call. = FALSE)
   }
   df <- out$df %||% Inf
+  check_scalar(df, "claim df", .Machine$double.eps, Inf)
   statistic <- out$estimate / out$std.error
   two_sided <- 2 * stats::pt(abs(statistic), df = df, lower.tail = FALSE)
   p <- if (alternative == "two.sided") {

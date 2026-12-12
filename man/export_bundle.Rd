@@ -11,7 +11,9 @@ export_bundle(result, directory, lockfile = FALSE)
 
 \item{directory}{New or empty destination directory.}
 
-\item{lockfile}{Whether to write a dependency lockfile using optional renv.}
+\item{lockfile}{Whether to record loaded dependency namespaces using optional
+renv. Retain the falsifyr build separately; the replay script checks its
+version rather than recording a different installed copy.}
 }
 \value{
 The destination path, invisibly.
