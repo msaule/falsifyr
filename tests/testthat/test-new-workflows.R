@@ -9,6 +9,13 @@ test_that("coefficient contrasts reproduce model inference and their kills repla
   expect_equal(result$claim$p_value, unname(expected[4]))
   expect_true(replay_attack(result)$verified)
   expect_identical(result$claim$effect_scale, "coefficient contrast")
+  html <- tempfile(fileext = ".html")
+  on.exit(unlink(html))
+  report(result, html)
+  expect_match(
+    paste(readLines(html), collapse = ""),
+    "<b>Effect scale:</b> coefficient contrast", fixed = TRUE
+  )
 })
 
 test_that("custom estimands use a fixed reference population", {

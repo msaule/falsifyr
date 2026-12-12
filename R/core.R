@@ -604,6 +604,8 @@ print.falsifyr_attack <- function(x, ...) {
   cli::cli_text("  {claim_label(claim)}")
   if (!is.null(claim$formula)) cli::cli_text("  formula: {formula_text(claim$formula)}")
   if (!identical(claim$alternative %||% "two.sided", "two.sided")) cli::cli_text("  alternative: {claim$alternative}")
+  if (!is.null(claim$effect_scale)) cli::cli_text("  effect scale: {claim$effect_scale}")
+  if (!is.null(claim$effect_threshold)) cli::cli_text("  effect threshold: {fmt_num(claim$effect_threshold)}")
   cli::cli_text("  estimate: {fmt_num(claim$estimate)}")
   cli::cli_text("  p-value: {fmt_p(claim$p_value)}")
   cli::cli_text("  {ci_text(claim)}")
@@ -2642,6 +2644,8 @@ claim_card_html <- function(claim) {
     "<p><b>Claim:</b> ", esc(claim_label(claim)), "<br>",
     "<b>Formula:</b> <code>", esc(formula_text(claim$formula)), "</code><br>",
     alternative,
+      if (!is.null(claim$effect_scale)) paste0("<b>Effect scale:</b> ", esc(claim$effect_scale), "<br>") else "",
+      if (!is.null(claim$effect_threshold)) paste0("<b>Effect threshold:</b> ", fmt_num(claim$effect_threshold), "<br>") else "",
     "<b>Estimate:</b> ", fmt_num(claim$estimate), "<br>",
     "<b>p-value:</b> ", fmt_p(claim$p_value), "<br>",
     "<b>Confidence interval:</b> ", esc(ci_value_text(claim)), "</p>"
@@ -2649,6 +2653,7 @@ claim_card_html <- function(claim) {
 }
 
 claim_label <- function(claim) {
+  if (!is.null(claim$label)) return(claim$label)
   outcome <- claim$outcome %||% NA_character_
   if (length(outcome) == 1 && !is.na(outcome) && nzchar(outcome)) {
     return(paste0(claim$term, " -> ", outcome))
