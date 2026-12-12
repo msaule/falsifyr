@@ -2644,8 +2644,8 @@ claim_card_html <- function(claim) {
     "<p><b>Claim:</b> ", esc(claim_label(claim)), "<br>",
     "<b>Formula:</b> <code>", esc(formula_text(claim$formula)), "</code><br>",
     alternative,
-      if (!is.null(claim$effect_scale)) paste0("<b>Effect scale:</b> ", esc(claim$effect_scale), "<br>") else "",
-      if (!is.null(claim$effect_threshold)) paste0("<b>Effect threshold:</b> ", fmt_num(claim$effect_threshold), "<br>") else "",
+    if (!is.null(claim$effect_scale)) paste0("<b>Effect scale:</b> ", esc(claim$effect_scale), "<br>") else "",
+    if (!is.null(claim$effect_threshold)) paste0("<b>Effect threshold:</b> ", fmt_num(claim$effect_threshold), "<br>") else "",
     "<b>Estimate:</b> ", fmt_num(claim$estimate), "<br>",
     "<b>p-value:</b> ", fmt_p(claim$p_value), "<br>",
     "<b>Confidence interval:</b> ", esc(ci_value_text(claim)), "</p>"
