@@ -33,7 +33,7 @@ pak::pak("msaule/falsifyr")
 
 ## Attack engine
 
-The 1.0 engine searches across:
+The engine searches across:
 
 - influence-ranked, greedy, beam, and grouped row deletion;
 - bootstrap uncertainty and optional HC0-HC3 robust standard errors;

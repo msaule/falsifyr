@@ -17,6 +17,9 @@ jobs:
     env:
       _R_CHECK_CRAN_INCOMING_: 'true'
       _R_CHECK_FORCE_SUGGESTS_: 'true'
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+      TEXLIVE_PREFER_OWN: '1'
 
     strategy:
       fail-fast: false
@@ -36,6 +39,7 @@ jobs:
         with:
           r-version: ${{ matrix.config.r }}
           use-public-rspm: true
+          Ncpus: 2
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
@@ -51,7 +55,22 @@ jobs:
       - uses: r-lib/actions/setup-tinytex@v2
 
       - name: Install manual URL font
-        run: tlmgr install courier
+        shell: Rscript {0}
+        run: tinytex::tlmgr_install("courier")
+
+      - name: Install HTML validator on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes tidy
+
+      - name: Install HTML validator on macOS
+        if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: |
+          brew install tidy-html5
+          echo "$(brew --prefix tidy-html5)/bin" >> "$GITHUB_PATH"
 
       - name: Install optional wild cluster backend
         if: matrix.config.os == 'ubuntu-latest' && matrix.config.r == 'release'

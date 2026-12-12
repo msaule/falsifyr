@@ -37,11 +37,11 @@ The deterministic validation corpus currently records:
 |---|---:|---|---|
 | Known fragile linear claim | 29 | FRAGILE | Killed by influential-row deletion |
 | Known resilient linear claim | 100 | RESILIENT | No tested attack kills the claim |
-| Grouped-deletion workflow | 19 | COLLAPSES | Group-aware path executes and reports units |
+| Grouped-deletion workflow | 29 | FRAGILE | Group-aware path executes and reports units |
 | Factor coefficient | 100 | RESILIENT | Factor level maps back to its source variable |
 | Binomial GLM | 100 | RESILIENT | Claim extraction and attacks execute |
 | Linear mixed model | 100 | RESILIENT | Optional mixed-model refits execute |
-| Cox model | 19 | COLLAPSES | Survival claim and row refits execute |
+| Cox model | 29 | FRAGILE | Survival claim and row refits execute |
 
 These scores are validation fixtures, not scientific calibration claims. The
 package repeatedly states that a killed result is fragile under an attack, not
