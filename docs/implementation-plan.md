@@ -18,7 +18,7 @@ Work and verification:
 - [x] Cached report exploration, Quarto and tabular exports.
 - [x] Refitting budgets, family checkpoints, extensions and targets example.
 - [x] Regression tests, documentation, validation corpus and source build.
-- [ ] Full-manual Windows check; Linux/macOS/R-devel CI results.
+- [x] Full-manual Windows check; Linux/macOS/R-devel CI results.
 
 Search minima are only certified within a stated, exhaustively evaluated finite
 space. Distances from different families retain their own units. Interrupted
