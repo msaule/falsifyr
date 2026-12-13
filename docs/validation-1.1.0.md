@@ -40,13 +40,12 @@ All six configurations have passed with `Status: OK` and both manuals checked.
 | Windows, R release | [Check log](https://github.com/msaule/falsifyr/actions/runs/48964889329/job/150602299034) |
 | Linux, R release | [Check log](https://github.com/msaule/falsifyr/actions/runs/48964889329/job/150602299075) |
 | Linux, R oldrel-1 | [Check log](https://github.com/msaule/falsifyr/actions/runs/48964889329/job/150602299100) |
-| Linux, R devel | [Check log](https://github.com/msaule/falsifyr/actions/runs/48964447902/job/150600912951) |
+| Linux, R devel | [Check log](https://github.com/msaule/falsifyr/actions/runs/48964889329/job/150602298885) |
 | macOS, Apple Silicon, R release | [Check log](https://github.com/msaule/falsifyr/actions/runs/48964889329/job/150602299089) |
 | macOS, Intel, R 4.6.2 | [Check log](https://github.com/msaule/falsifyr/actions/runs/48964889329/job/150602299078) |
 
-The R-devel evidence is from `aff58c2`; the other evidence is from `a564566`.
-The package source is identical between these revisions; only CI setup changed.
-The final documentation commit updates excluded release records only.
+All six results are from `a564566`. The final documentation commit updates
+excluded release records only.
 
 ## Deliberate limits
 
@@ -56,4 +55,29 @@ Confounding and MNAR methods have explicit estimator restrictions. Dependence-aw
 placebos require a study-specific exchangeability rule. Time budgets are checked
 between fits. Checkpoints and exported bundles contain local source data.
 
-No CRAN submission or merge is performed as part of validation.
+## Submission
+
+The exact archive above passed a final full-manual `--as-cran` recheck with
+0 errors, 0 warnings, and 0 notes. The log is in
+`docs/check-submission/falsifyr.Rcheck/00check.log`.
+
+PR #1 was merged as `9ef1dd4c8f5253950461bff818bb8b5831ea4f56`.
+The archive was uploaded through CRAN's submission form as submission 366328.
+The form confirmed that an email was sent to the maintainer; the maintainer
+confirmed that email in this chat. Version 1.1.0 is submitted for CRAN review.
+Version 1.0.0 remains the published CRAN release until acceptance.
+
+## Published release and websites
+
+- [GitHub release](https://github.com/msaule/falsifyr/releases/tag/v1.1.0):
+  tag `v1.1.0` points to the merged release commit above. Assets include the
+  exact submitted source archive and its checked PDF manual.
+- [Package documentation](https://msaule.dev/falsifyr/): built from the submitted
+  source archive and published as `22664227002ca5c225bae795d0f61eb780eecc83`.
+- [Portfolio case study](https://msaule.dev/projects/falsifyr.html): published as
+  `4f1f6bb2051c1b84ad7334a9fb23a0feee9cb115`, with the new feature summary,
+  verified assertion counts, refreshed report, and confirmed-submission status.
+  Concurrent Ravel changes were preserved.
+
+GitHub Pages reports both website builds as successful. The merged main-branch
+six-platform check run, 49019280482, also completed successfully.

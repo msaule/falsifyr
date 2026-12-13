@@ -31,4 +31,5 @@ bundles, comparisons, reports, and resumable/extensible runs.
 - Parallel family execution is opt-in and capped at two workers.
 
 The validation record and platform evidence are in `docs/validation-1.1.0.md`.
-No CRAN submission has been made for this update.
+The checked source archive has been submitted to CRAN and its maintainer email
+confirmation is complete. CRAN review is pending.

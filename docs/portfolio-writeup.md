@@ -29,6 +29,12 @@ models, and Cox proportional-hazards models. It also extracts claims from
 hypothesis tests and ANOVA tables while clearly reporting that those objects do
 not retain enough source information for automatic perturbation refits.
 
+Version 1.1.0 adds fixed-reference estimands and contrasts, fixest support,
+protected observations and terms, bounded exact searches, design-aware group
+and time resampling, optional clustered inference, confounding and pooled MNAR
+sensitivity, preprocessing and combined perturbations, checkpoints, replay
+bundles, compatible-run comparisons, and cached HTML, CSV and Quarto reports.
+
 ## Validation evidence
 
 The deterministic validation corpus currently records:
@@ -57,20 +63,18 @@ and user-authored multiverse territory.
 
 ## Release engineering
 
-The package uses optional dependencies conditionally, avoids network access and
-external services at runtime, writes report examples only to temporary paths,
-caps parallelism for CRAN, and ships deterministic examples/tests. The final
-source package passed `R CMD check --as-cran` under R 4.6.1 with zero errors,
-zero warnings, and the expected new-submission note. GitHub Actions also passed
-on Windows release, macOS release, Ubuntu release, and Ubuntu R-devel. The test
-suite reaches 82.3% measured coverage, and the release process builds the
-vignettes, PDF manual, pkgdown site, and source tarball.
+Version 1.0.0 is published on CRAN. Version 1.1.0 has been submitted for CRAN
+review, with maintainer email confirmation complete. Until acceptance, the
+published CRAN version remains 1.0.0; the 1.1.0 source is available on GitHub.
 
-Version 1.0.0 entered CRAN review on July 11, 2026 UTC. CRAN requested method
-references, explicit dataset value documentation, removal of a default report
-path, and removal of fixed seeds from runtime dataset generation. Those items
-were corrected at their source, the datasets were converted to standard static
-package data, and the package again passed `R CMD check --as-cran` with zero
-errors and zero warnings. The corrected 58,969-byte archive was resubmitted on
-July 21, 2026 UTC and is awaiting maintainer email confirmation. Its SHA-256 is
-`7FFA8F987E363FFF2D6408854C4F41FDB2107E05AFF545FF438A402DB6A84372`.
+The exact submitted archive passes full-manual `R CMD check --as-cran` with
+zero errors, warnings, or notes. CI passed all six configurations: Windows R
+release; Linux release, oldrel-1 and devel; Apple Silicon macOS release; and
+Intel macOS R 4.6.2. The installed-package suite passes 379 assertions, and a
+separate backend-enabled run passes all 40 optional-method assertions.
+
+Independent reference tests compare statistical results with upstream methods
+and exhaustive enumeration. Validation also covers replay bundles, lockfiles,
+checkpoint/resume, the targets example, lint, spelling, pkgdown, Quarto, and
+native browser behavior. The [validation record](validation-1.1.0.md) links the
+platform logs and records the submitted archive's SHA-256 checksum.
